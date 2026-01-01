@@ -28,11 +28,20 @@ final class PracticeViewModel: ObservableObject {
     @Published var zoomFactor: CGFloat = 1.0
     @Published var showFramingGuide = true
     @Published var showDebugHUD = true
+    @Published var framingHint: FramingHint = .moveBack
+    @Published var isBodyVisible = false
+    @Published var feedbackMessage: String?
+    @Published var feedbackIsNegative = true
 
     let cameraService: CameraFrameProviding
     private let permissionService: CameraPermissionServicing
     private let poseService: PoseDetecting
+    private let gestureClassifier = GestureClassifier()
     private var thermalObserver: NSObjectProtocol?
+    private var visibleFrameCount = 0
+    private var missingFrameCount = 0
+    private let visibleThresholdFrames = 5
+    private let missingThresholdFrames = 8
 
     init(permissionService: CameraPermissionServicing = CameraPermissionService(),
          cameraService: CameraFrameProviding = CameraService(),
@@ -56,6 +65,16 @@ final class PracticeViewModel: ObservableObject {
             self.leftHandPose = leftHand
             self.rightHandPose = rightHand
             self.debugPoseUpdateCount += 1
+
+            self.gestureClassifier.analyze(body: body)
+            if let feedback = self.gestureClassifier.currentFeedback {
+                self.feedbackMessage = feedback.message
+                self.feedbackIsNegative = feedback.type.isNegative
+            } else {
+                self.feedbackMessage = nil
+            }
+
+            self.updateFraming(for: body)
         }
         self.poseService.onError = { [weak self] error in
             guard let self else { return }
@@ -107,6 +126,7 @@ final class PracticeViewModel: ObservableObject {
     func stopSession() {
         cameraService.stop()
         poseService.reset()
+        gestureClassifier.reset()
         isSessionRunning = false
     }
 
@@ -114,6 +134,34 @@ final class PracticeViewModel: ObservableObject {
         let clamped = min(max(factor, zoomRange.lowerBound), zoomRange.upperBound)
         zoomFactor = clamped
         cameraService.setZoomFactor(clamped)
+    }
+
+    func updateFraming(for body: BodyPose?) {
+        guard let body else {
+            visibleFrameCount = 0
+            missingFrameCount += 1
+            if missingFrameCount > missingThresholdFrames {
+                isBodyVisible = false
+                framingHint = .moveBack
+            }
+            return
+        }
+
+        if GestureRules.isBodyVisible(body) {
+            visibleFrameCount += 1
+            missingFrameCount = 0
+            if visibleFrameCount > visibleThresholdFrames {
+                isBodyVisible = true
+                framingHint = .none
+            }
+        } else {
+            missingFrameCount += 1
+            visibleFrameCount = 0
+            if missingFrameCount > missingThresholdFrames {
+                isBodyVisible = false
+                framingHint = GestureRules.framingHint(for: body)
+            }
+        }
     }
 
     private func updateThermalState() {
