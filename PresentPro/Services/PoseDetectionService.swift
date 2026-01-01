@@ -33,6 +33,7 @@ final class PoseDetectionService: PoseDetecting {
     private let bodyRequest = VNDetectHumanBodyPoseRequest()
     private let handRequest = VNDetectHumanHandPoseRequest()
     private var throttler = FrameThrottler(minimumInterval: 1.0 / 15.0)
+    private let smoother = PoseSmoother(bufferSize: 5, maxMissingFrames: 3)
 
     private let confidenceThreshold: Float = 0.1
     private let mirrorXForOverlay: Bool
@@ -59,9 +60,12 @@ final class PoseDetectionService: PoseDetecting {
                 self.emitDebugInfo()
                 let bodyPose = self.extractBodyPose()
                 let (leftHand, rightHand) = self.extractHandPoses()
+                let smoothed = self.smoother.smooth(body: bodyPose,
+                                                    leftHand: leftHand,
+                                                    rightHand: rightHand)
 
                 DispatchQueue.main.async {
-                    self.onPoseUpdate?(bodyPose, leftHand, rightHand)
+                    self.onPoseUpdate?(smoothed.0, smoothed.1, smoothed.2)
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -72,6 +76,7 @@ final class PoseDetectionService: PoseDetecting {
     }
 
     func reset() {
+        smoother.reset()
         DispatchQueue.main.async {
             self.onPoseUpdate?(nil, nil, nil)
         }

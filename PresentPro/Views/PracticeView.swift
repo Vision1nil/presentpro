@@ -25,16 +25,21 @@ struct PracticeView: View {
                                         orientation: .rotatedRight)
                             .allowsHitTesting(false)
                     }
+                    if viewModel.showFramingGuide {
+                        FramingGuideOverlay()
+                    }
 
-                    DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
-                                 leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
-                                 rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
-                                 frameCount: viewModel.debugFrameCount,
-                                 visionError: viewModel.debugVisionError,
-                                 bodyObservations: viewModel.debugBodyObservations,
-                                 handObservations: viewModel.debugHandObservations,
-                                 bodyConfidence: viewModel.debugBodyConfidence,
-                                 poseUpdates: viewModel.debugPoseUpdateCount)
+                    if viewModel.showDebugHUD {
+                        DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
+                                     leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
+                                     rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
+                                     frameCount: viewModel.debugFrameCount,
+                                     visionError: viewModel.debugVisionError,
+                                     bodyObservations: viewModel.debugBodyObservations,
+                                     handObservations: viewModel.debugHandObservations,
+                                     bodyConfidence: viewModel.debugBodyConfidence,
+                                     poseUpdates: viewModel.debugPoseUpdateCount)
+                    }
                 } else {
                     RoundedRectangle(cornerRadius: 16)
                         .fill(Color.black.opacity(0.9))
@@ -126,6 +131,27 @@ struct PracticeView: View {
 
             Toggle("Skeleton Overlay", isOn: $viewModel.showSkeleton)
                 .padding(.horizontal, 24)
+
+            Toggle("Framing Guide", isOn: $viewModel.showFramingGuide)
+                .padding(.horizontal, 24)
+            Toggle("Debug HUD", isOn: $viewModel.showDebugHUD)
+                .padding(.horizontal, 24)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Zoom")
+                    Spacer()
+                    Text(String(format: "%.1fx", viewModel.zoomFactor))
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $viewModel.zoomFactor,
+                       in: viewModel.zoomRange,
+                       step: 0.05)
+                .onChange(of: viewModel.zoomFactor) { _, newValue in
+                    viewModel.updateZoomFactor(newValue)
+                }
+            }
+            .padding(.horizontal, 24)
         }
     }
 }

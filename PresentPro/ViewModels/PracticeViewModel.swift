@@ -7,6 +7,7 @@
 
 import AVFoundation
 import Combine
+import CoreGraphics
 import SwiftUI
 
 final class PracticeViewModel: ObservableObject {
@@ -23,6 +24,10 @@ final class PracticeViewModel: ObservableObject {
     @Published var debugHandObservations = 0
     @Published var debugBodyConfidence: Float?
     @Published var debugPoseUpdateCount = 0
+    @Published var zoomRange: ClosedRange<CGFloat> = 0.5...3.0
+    @Published var zoomFactor: CGFloat = 1.0
+    @Published var showFramingGuide = true
+    @Published var showDebugHUD = true
 
     let cameraService: CameraFrameProviding
     private let permissionService: CameraPermissionServicing
@@ -92,6 +97,8 @@ final class PracticeViewModel: ObservableObject {
         do {
             try cameraService.start()
             isSessionRunning = true
+            zoomFactor = min(max(zoomFactor, zoomRange.lowerBound), zoomRange.upperBound)
+            cameraService.setZoomFactor(zoomFactor)
         } catch {
             errorMessage = (error as? CameraServiceError)?.errorDescription ?? error.localizedDescription
         }
@@ -101,6 +108,12 @@ final class PracticeViewModel: ObservableObject {
         cameraService.stop()
         poseService.reset()
         isSessionRunning = false
+    }
+
+    func updateZoomFactor(_ factor: CGFloat) {
+        let clamped = min(max(factor, zoomRange.lowerBound), zoomRange.upperBound)
+        zoomFactor = clamped
+        cameraService.setZoomFactor(clamped)
     }
 
     private func updateThermalState() {
