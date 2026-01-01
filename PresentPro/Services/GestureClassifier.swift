@@ -20,11 +20,11 @@ final class GestureClassifier: ObservableObject {
     private let movementAnalyzer = MovementAnalyzer()
     private let nowProvider: () -> Date
     private var states: [GestureType: GestureState] = [:]
-    private let activationDelay: TimeInterval = 1.0
-    private let deactivationDelay: TimeInterval = 0.5
+    private let activationDelay: TimeInterval = 0.7
+    private let deactivationDelay: TimeInterval = 0.4
 
-    private let fidgetingThreshold: CGFloat = 0.03
-    private let frozenThreshold: CGFloat = 0.002
+    private let fidgetingThreshold: CGFloat = 0.02
+    private let frozenThreshold: CGFloat = 0.005
 
     init(nowProvider: @escaping () -> Date = { Date() }) {
         self.nowProvider = nowProvider
