@@ -52,9 +52,9 @@ enum GestureRules {
         }
 
         let shoulderWidth = distance(ls, rs)
-        let wristsClose = distance(lw, rw) < shoulderWidth * 0.9
-        let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.75
-        let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.75
+        let wristsClose = distance(lw, rw) < shoulderWidth * 1.1
+        let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.9
+        let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.9
         let wristInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
             || (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
 
@@ -63,7 +63,7 @@ enum GestureRules {
         }
 
         let shouldersMidY = (ls.y + rs.y) / 2
-        let wristsNearShoulders = abs(lw.y - shouldersMidY) < 0.2 && abs(rw.y - shouldersMidY) < 0.2
+        let wristsNearShoulders = abs(lw.y - shouldersMidY) < 0.25 && abs(rw.y - shouldersMidY) < 0.25
         let wristsInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
             && (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
 
@@ -79,8 +79,8 @@ enum GestureRules {
         }
 
         let hipWidth = distance(lh, rh)
-        let leftHidden = lw.y > lh.y && distance(lw, lh) < hipWidth * 0.6
-        let rightHidden = rw.y > rh.y && distance(rw, rh) < hipWidth * 0.6
+        let leftHidden = lw.y > lh.y - 0.05 && distance(lw, lh) < hipWidth * 0.8
+        let rightHidden = rw.y > rh.y - 0.05 && distance(rw, rh) < hipWidth * 0.8
         return leftHidden || rightHidden
     }
 
@@ -95,7 +95,7 @@ enum GestureRules {
         }
 
         let shoulderWidth = distance(ls, rs)
-        let handsWide = distance(lw, rw) > shoulderWidth * 1.2
+        let handsWide = distance(lw, rw) > shoulderWidth * 1.05
         let hipY = (lh.y + rh.y) / 2
         let handsVisible = lw.y < hipY && rw.y < hipY
 
