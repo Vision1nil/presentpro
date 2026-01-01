@@ -139,6 +139,17 @@
      - Limit UI updates to 30 fps or less.
    - One-line intent: Prevent lag, battery drain, and UI stalls.
 
+10) [x] **Zoom controls**
+    - Add a zoom slider to the Practice controls.
+    - Clamp to device-supported zoom range.
+    - Apply zoom through `AVCaptureDevice.videoZoomFactor`.
+    - One-line intent: Let users frame themselves without leaving Phase 1.
+
+11) [x] **Pose smoothing**
+    - Smooth joints with a short moving-average buffer.
+    - Persist missing hands for a few frames to reduce flicker.
+    - One-line intent: Reduce jitter and make overlays feel stable.
+
 ---
 
 ## Exit Criteria

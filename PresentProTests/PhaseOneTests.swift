@@ -53,6 +53,30 @@ struct PhaseOneTests {
         #expect(!SkeletonGraph.handEdges.isEmpty)
     }
 
+    @Test func poseSmootherAveragesBodyPoints() {
+        let smoother = PoseSmoother(bufferSize: 2, maxMissingFrames: 0)
+        let poseA = BodyPose(points: [.nose: CGPoint(x: 0.0, y: 0.0)], confidence: 1.0)
+        let poseB = BodyPose(points: [.nose: CGPoint(x: 1.0, y: 1.0)], confidence: 1.0)
+
+        _ = smoother.smooth(body: poseA, leftHand: nil, rightHand: nil)
+        let result = smoother.smooth(body: poseB, leftHand: nil, rightHand: nil).0
+
+        let averaged = result?.points[.nose]
+        #expect(averaged?.x == 0.5)
+        #expect(averaged?.y == 0.5)
+    }
+
+    @Test func poseSmootherKeepsHandForMissingFrames() {
+        let smoother = PoseSmoother(bufferSize: 2, maxMissingFrames: 2)
+        let hand = HandPose(points: [.wrist: CGPoint(x: 0.2, y: 0.3)], chirality: .left, confidence: 1.0)
+
+        let first = smoother.smooth(body: nil, leftHand: hand, rightHand: nil).1
+        #expect(first?.points[.wrist] != nil)
+
+        let missing = smoother.smooth(body: nil, leftHand: nil, rightHand: nil).1
+        #expect(missing?.points[.wrist] != nil)
+    }
+
     @Test @MainActor func practiceViewModelStartsAndStopsSession() {
         let permission = MockPermissionService(status: .authorized)
         let camera = MockCameraService()
@@ -70,6 +94,38 @@ struct PhaseOneTests {
         #expect(!viewModel.isSessionRunning)
         #expect(camera.stopCallCount == 1)
         #expect(pose.resetCallCount == 1)
+    }
+
+    @Test @MainActor func practiceViewModelAppliesZoomOnStart() {
+        let permission = MockPermissionService(status: .authorized)
+        let camera = MockCameraService()
+        let pose = MockPoseDetectionService()
+
+        let viewModel = PracticeViewModel(permissionService: permission,
+                                           cameraService: camera,
+                                           poseService: pose)
+
+        viewModel.zoomFactor = 2.0
+        viewModel.startSession()
+
+        #expect(viewModel.zoomRange.lowerBound == 0.5)
+        #expect(viewModel.zoomRange.upperBound == 3.0)
+        #expect(camera.setZoomCallCount == 1)
+        #expect(camera.lastZoomFactor == 2.0)
+    }
+
+    @Test @MainActor func framingGuideDefaultsOn() {
+        let viewModel = PracticeViewModel(permissionService: MockPermissionService(status: .notDetermined),
+                                           cameraService: MockCameraService(),
+                                           poseService: MockPoseDetectionService())
+        #expect(viewModel.showFramingGuide)
+    }
+
+    @Test @MainActor func debugHUDDefaultsOn() {
+        let viewModel = PracticeViewModel(permissionService: MockPermissionService(status: .notDetermined),
+                                           cameraService: MockCameraService(),
+                                           poseService: MockPoseDetectionService())
+        #expect(viewModel.showDebugHUD)
     }
 
     @Test @MainActor func requestPermissionUpdatesState() async {
@@ -105,10 +161,13 @@ private final class MockPermissionService: CameraPermissionServicing {
 private final class MockCameraService: CameraFrameProviding {
     let session = AVCaptureSession()
     var onFrame: ((CMSampleBuffer) -> Void)?
+    var zoomRange: ClosedRange<CGFloat> = 1.0...2.0
 
     private(set) var startCallCount = 0
     private(set) var stopCallCount = 0
     var shouldThrowOnStart = false
+    private(set) var setZoomCallCount = 0
+    private(set) var lastZoomFactor: CGFloat = 1.0
 
     func start() throws {
         startCallCount += 1
@@ -119,6 +178,11 @@ private final class MockCameraService: CameraFrameProviding {
 
     func stop() {
         stopCallCount += 1
+    }
+
+    func setZoomFactor(_ factor: CGFloat) {
+        setZoomCallCount += 1
+        lastZoomFactor = factor
     }
 }
 
