@@ -30,19 +30,20 @@ struct PracticeView: View {
                         FramingGuideOverlay(message: message)
                     }
 
-                    if viewModel.showDebugHUD {
-                        DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
-                                     leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
-                                     rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
-                                     frameCount: viewModel.debugFrameCount,
-                                     visionError: viewModel.debugVisionError,
-                                     bodyObservations: viewModel.debugBodyObservations,
-                                     handObservations: viewModel.debugHandObservations,
-                                     bodyConfidence: viewModel.debugBodyConfidence,
-                                     poseUpdates: viewModel.debugPoseUpdateCount,
-                                     isBodyVisible: viewModel.isBodyVisible,
-                                     framingHint: viewModel.framingHint)
-                    }
+            if viewModel.showDebugHUD {
+                DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
+                             leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
+                             rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
+                             frameCount: viewModel.debugFrameCount,
+                             visionError: viewModel.debugVisionError,
+                             bodyObservations: viewModel.debugBodyObservations,
+                             handObservations: viewModel.debugHandObservations,
+                             bodyConfidence: viewModel.debugBodyConfidence,
+                             poseUpdates: viewModel.debugPoseUpdateCount,
+                             isBodyVisible: viewModel.isBodyVisible,
+                             framingHint: viewModel.framingHint,
+                             activeGestures: viewModel.activeGestures)
+            }
 
                     if let feedback = viewModel.feedbackMessage {
                         FeedbackBadge(message: feedback, isNegative: viewModel.feedbackIsNegative)
@@ -177,6 +178,7 @@ private struct DebugOverlay: View {
     let poseUpdates: Int
     let isBodyVisible: Bool
     let framingHint: FramingHint
+    let activeGestures: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -188,6 +190,7 @@ private struct DebugOverlay: View {
             Text("Hand observations: \(handObservations)")
             Text("Pose updates: \(poseUpdates)")
             Text("Body visible: \(isBodyVisible ? "yes" : "no")")
+            Text("Gestures: \(activeGestures)")
             if framingHint != .none {
                 Text("Hint: \(framingHint.message)")
             }

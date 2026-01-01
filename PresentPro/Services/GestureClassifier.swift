@@ -23,8 +23,8 @@ final class GestureClassifier: ObservableObject {
     private let activationDelay: TimeInterval = 1.0
     private let deactivationDelay: TimeInterval = 0.5
 
-    private let fidgetingThreshold: CGFloat = 0.025
-    private let frozenThreshold: CGFloat = 0.003
+    private let fidgetingThreshold: CGFloat = 0.03
+    private let frozenThreshold: CGFloat = 0.002
 
     init(nowProvider: @escaping () -> Date = { Date() }) {
         self.nowProvider = nowProvider
@@ -41,7 +41,8 @@ final class GestureClassifier: ObservableObject {
         }
 
         if let body, GestureRules.isBodyVisible(body),
-           let metrics = movementAnalyzer.update(body: body) {
+           let metrics = movementAnalyzer.update(body: body),
+           detected.isEmpty {
             if metrics.variance > fidgetingThreshold {
                 detected.insert(.fidgeting)
             } else if metrics.variance < frozenThreshold {

@@ -52,13 +52,22 @@ enum GestureRules {
         }
 
         let shoulderWidth = distance(ls, rs)
-        let wristsClose = distance(lw, rw) < shoulderWidth * 0.7
-        let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.6
-        let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.6
+        let wristsClose = distance(lw, rw) < shoulderWidth * 0.9
+        let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.75
+        let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.75
         let wristInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
             || (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
 
-        return wristsClose && wristInTorso && (leftNearRightElbow || rightNearLeftElbow)
+        if wristsClose && wristInTorso && (leftNearRightElbow || rightNearLeftElbow) {
+            return true
+        }
+
+        let shouldersMidY = (ls.y + rs.y) / 2
+        let wristsNearShoulders = abs(lw.y - shouldersMidY) < 0.2 && abs(rw.y - shouldersMidY) < 0.2
+        let wristsInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
+            && (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
+
+        return wristsClose && wristsInTorso && wristsNearShoulders
     }
 
     static func isHandsHidden(_ body: BodyPose) -> Bool {

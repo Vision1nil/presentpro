@@ -32,6 +32,7 @@ final class PracticeViewModel: ObservableObject {
     @Published var isBodyVisible = false
     @Published var feedbackMessage: String?
     @Published var feedbackIsNegative = true
+    @Published var activeGestures: String = "-"
 
     let cameraService: CameraFrameProviding
     private let permissionService: CameraPermissionServicing
@@ -72,6 +73,10 @@ final class PracticeViewModel: ObservableObject {
                 self.feedbackIsNegative = feedback.type.isNegative
             } else {
                 self.feedbackMessage = nil
+            }
+            self.activeGestures = self.gestureClassifier.currentGestures.map(\.displayName).sorted().joined(separator: ", ")
+            if self.activeGestures.isEmpty {
+                self.activeGestures = "-"
             }
 
             self.updateFraming(for: body)
