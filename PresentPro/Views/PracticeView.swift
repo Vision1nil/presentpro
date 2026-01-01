@@ -25,8 +25,9 @@ struct PracticeView: View {
                                         orientation: .rotatedRight)
                             .allowsHitTesting(false)
                     }
-                    if viewModel.showFramingGuide {
-                        FramingGuideOverlay()
+                    if viewModel.showFramingGuide && !viewModel.isBodyVisible {
+                        let message = viewModel.framingHint == .none ? FramingHint.moveBack.message : viewModel.framingHint.message
+                        FramingGuideOverlay(message: message)
                     }
 
                     if viewModel.showDebugHUD {
@@ -38,7 +39,15 @@ struct PracticeView: View {
                                      bodyObservations: viewModel.debugBodyObservations,
                                      handObservations: viewModel.debugHandObservations,
                                      bodyConfidence: viewModel.debugBodyConfidence,
-                                     poseUpdates: viewModel.debugPoseUpdateCount)
+                                     poseUpdates: viewModel.debugPoseUpdateCount,
+                                     isBodyVisible: viewModel.isBodyVisible,
+                                     framingHint: viewModel.framingHint)
+                    }
+
+                    if let feedback = viewModel.feedbackMessage {
+                        FeedbackBadge(message: feedback, isNegative: viewModel.feedbackIsNegative)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            .padding(.bottom, 12)
                     }
                 } else {
                     RoundedRectangle(cornerRadius: 16)
@@ -166,6 +175,8 @@ private struct DebugOverlay: View {
     let handObservations: Int
     let bodyConfidence: Float?
     let poseUpdates: Int
+    let isBodyVisible: Bool
+    let framingHint: FramingHint
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -176,6 +187,10 @@ private struct DebugOverlay: View {
             Text("Body observations: \(bodyObservations)")
             Text("Hand observations: \(handObservations)")
             Text("Pose updates: \(poseUpdates)")
+            Text("Body visible: \(isBodyVisible ? "yes" : "no")")
+            if framingHint != .none {
+                Text("Hint: \(framingHint.message)")
+            }
             if let bodyConfidence {
                 Text(String(format: "Body confidence: %.2f", bodyConfidence))
             }

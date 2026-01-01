@@ -8,6 +8,12 @@
 import SwiftUI
 
 struct FramingGuideOverlay: View {
+    let message: String
+
+    init(message: String) {
+        self.message = message
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
@@ -25,7 +31,7 @@ struct FramingGuideOverlay: View {
             VStack(spacing: 6) {
                 Text("Framing guide")
                     .font(.caption).bold()
-                Text("Step back until your shoulders fit inside the box.")
+                Text(message)
                     .font(.caption2)
                     .multilineTextAlignment(.center)
             }
@@ -43,6 +49,6 @@ struct FramingGuideOverlay: View {
 #Preview {
     ZStack {
         Color.black
-        FramingGuideOverlay()
+        FramingGuideOverlay(message: "Step back until your shoulders fit inside the box.")
     }
 }

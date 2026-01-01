@@ -128,6 +128,36 @@ struct PhaseOneTests {
         #expect(viewModel.showDebugHUD)
     }
 
+    @Test @MainActor func framingVisibilityUpdates() {
+        let viewModel = PracticeViewModel(permissionService: MockPermissionService(status: .notDetermined),
+                                           cameraService: MockCameraService(),
+                                           poseService: MockPoseDetectionService())
+        let visibleBody = BodyPose(points: [
+            .neck: CGPoint(x: 0.5, y: 0.2),
+            .leftShoulder: CGPoint(x: 0.4, y: 0.3),
+            .rightShoulder: CGPoint(x: 0.6, y: 0.3),
+            .leftHip: CGPoint(x: 0.45, y: 0.7),
+            .rightHip: CGPoint(x: 0.55, y: 0.7),
+            .leftWrist: CGPoint(x: 0.3, y: 0.5),
+            .rightWrist: CGPoint(x: 0.7, y: 0.5),
+            .leftElbow: CGPoint(x: 0.35, y: 0.4),
+            .rightElbow: CGPoint(x: 0.65, y: 0.4),
+            .root: CGPoint(x: 0.5, y: 0.7)
+        ], confidence: 0.9)
+
+        viewModel.updateFraming(for: visibleBody)
+        #expect(viewModel.isBodyVisible)
+        #expect(viewModel.framingHint == .none)
+
+        let partialBody = BodyPose(points: [
+            .leftShoulder: CGPoint(x: 0.45, y: 0.45),
+            .rightShoulder: CGPoint(x: 0.55, y: 0.45)
+        ], confidence: 0.2)
+
+        viewModel.updateFraming(for: partialBody)
+        #expect(!viewModel.isBodyVisible)
+    }
+
     @Test @MainActor func requestPermissionUpdatesState() async {
         let permission = MockPermissionService(status: .notDetermined, requestResult: true)
         let viewModel = PracticeViewModel(permissionService: permission,
