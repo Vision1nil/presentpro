@@ -12,7 +12,7 @@ final class MovementAnalyzer {
     private let minSamples: Int
     private var history: [CGPoint] = []
 
-    init(windowSize: Int = 20, minSamples: Int = 8) {
+    init(windowSize: Int = 15, minSamples: Int = 5) {
         self.windowSize = max(1, windowSize)
         self.minSamples = max(1, minSamples)
     }
