@@ -100,74 +100,31 @@ PresentPro uses Apple's Vision framework to track your body pose (19 joints) and
 
 ---
 
-## File Structure
+## File Structure (Current + ML Plan)
 
 ```
-presentpro/
-├── App/
-│   ├── PresentProApp.swift      # App entry point
-│   └── ContentView.swift        # Root navigation
-├── Views/
-│   ├── HomeView.swift           # Main menu
-│   ├── PracticeView.swift       # Live practice session
-│   ├── ResultsView.swift        # Post-session feedback
-│   ├── HistoryView.swift        # Past sessions
-│   ├── SettingsView.swift       # Preferences
-│   └── Components/
-│       ├── SkeletonOverlay.swift
-│       ├── FeedbackBadge.swift
-│       ├── MetricCard.swift
-│       └── SessionTimerView.swift
-├── ViewModels/
-│   ├── HomeViewModel.swift
-│   ├── PracticeViewModel.swift
-│   ├── ResultsViewModel.swift
-│   ├── HistoryViewModel.swift
-│   └── SettingsViewModel.swift
-├── Models/
-│   ├── PracticeSession.swift    # SwiftData model
-│   ├── GestureEvent.swift       # Gesture timestamp data
-│   ├── SpeechEvent.swift        # Speech analysis data
-│   ├── BodyPose.swift           # Body pose types
-│   ├── HandPose.swift           # Hand pose types
-│   └── SessionMode.swift        # Session modes
-├── Services/
-│   ├── CameraService.swift      # AVFoundation wrapper
-│   ├── PoseDetectionService.swift # Vision framework
-│   ├── SpeechAnalysisService.swift # Speech recognition
-│   ├── GestureClassifier.swift  # Gesture rules engine
-│   ├── SessionRecorder.swift    # Metrics aggregation
-│   └── PermissionService.swift  # Permission flows
-├── Data/
-│   ├── PersistenceController.swift # SwiftData container
-│   ├── SessionRepository.swift  # Read/write sessions
-│   └── SettingsStore.swift      # UserDefaults wrapper
-├── Engine/
-│   ├── GestureRules.swift       # Detection thresholds
-│   ├── SpeechRules.swift        # Filler word lists
-│   ├── ScoreCalculator.swift    # Scoring logic
-│   └── EventMerger.swift        # Timeline alignment
-├── Utilities/
-│   ├── Extensions.swift         # Helper extensions
-│   ├── Constants.swift          # App constants
-│   └── Logging.swift            # Logging helpers
-├── Resources/
-│   ├── Assets.xcassets
-│   ├── Localizable.strings
-│   └── PrivacyInfo.xcprivacy
+PresentPro/
+├── PresentPro/                  # App sources
+│   ├── App/
+│   ├── DataCollection/
+│   ├── Engine/
+│   ├── Models/
+│   ├── Services/
+│   ├── Utilities/
+│   ├── ViewModels/
+│   ├── Views/
+│   └── (Planned) ML/
+├── PresentProTests/
+├── PresentProUITests/
 ├── docs/
 │   ├── architecture.md
+│   ├── data_collection_steps.md
+│   ├── gesture_plan.md
+│   ├── llm_integration.md
+│   ├── ml_gesture_plan.md
 │   ├── models.md
-│   └── setup.md
-├── Tests/
-│   ├── UnitTests/
-│   │   ├── GestureClassifierTests.swift
-│   │   ├── ScoreCalculatorTests.swift
-│   │   └── SpeechRulesTests.swift
-│   └── Mocks/
-│       ├── MockCameraService.swift
-│       ├── MockSpeechService.swift
-│       └── MockPoseDetectionService.swift
+│   ├── phase_1.md
+│   └── questions.md
 └── PresentPro.xcodeproj
 ```
 
@@ -204,10 +161,13 @@ presentpro/
 
 ## Related Documentation
 
-- [docs/setup.md](./docs/setup.md) - Xcode project setup instructions
 - [docs/architecture.md](./docs/architecture.md) - Technical implementation details
+- [docs/data_collection_steps.md](./docs/data_collection_steps.md) - Data capture + Create ML steps
 - [docs/models.md](./docs/models.md) - Data models and schemas
-- [docs/ui_design.md](./docs/ui_design.md) - Screen designs and user flow
+- [docs/phase_1.md](./docs/phase_1.md) - Phase 1 plan
+- [docs/gesture_plan.md](./docs/gesture_plan.md) - Gesture plan (rules-based)
+- [docs/ml_gesture_plan.md](./docs/ml_gesture_plan.md) - ML gesture transition plan
+- [docs/llm_integration.md](./docs/llm_integration.md) - LLM integration ideas
 
 ---
 

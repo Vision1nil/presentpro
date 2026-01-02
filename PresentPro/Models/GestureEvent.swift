@@ -22,43 +22,91 @@ struct GestureEvent: Identifiable, Equatable {
 }
 
 enum GestureType: String, CaseIterable {
-    case armsCrossed
-    case handsHidden
-    case openPosture
-    case fidgeting
-    case frozenStance
+    case thumbsUp
+    case thumbsDown
+    case fingers1
+    case fingers2
+    case fingers3
+    case fingers4
+    case fingers5
+    case fingers6
+    case fingers7
+    case fingers8
+    case fingers9
+    case fingers10
+    case handAboveHead
+    case handAtStomach
 
     var displayName: String {
         switch self {
-        case .armsCrossed: return "Arms Crossed"
-        case .handsHidden: return "Hands Hidden"
-        case .openPosture: return "Open Posture"
-        case .fidgeting: return "Fidgeting"
-        case .frozenStance: return "Frozen Stance"
+        case .thumbsUp: return "Thumbs Up"
+        case .thumbsDown: return "Thumbs Down"
+        case .fingers1: return "1 Finger"
+        case .fingers2: return "2 Fingers"
+        case .fingers3: return "3 Fingers"
+        case .fingers4: return "4 Fingers"
+        case .fingers5: return "5 Fingers"
+        case .fingers6: return "6 Fingers"
+        case .fingers7: return "7 Fingers"
+        case .fingers8: return "8 Fingers"
+        case .fingers9: return "9 Fingers"
+        case .fingers10: return "10 Fingers"
+        case .handAboveHead: return "Hand Above Head"
+        case .handAtStomach: return "Hand At Stomach"
         }
     }
 
     var feedback: String {
         switch self {
-        case .armsCrossed:
-            return "Try opening your arms to appear more confident."
-        case .handsHidden:
-            return "Keep your hands visible to build trust."
-        case .openPosture:
-            return "Great open posture!"
-        case .fidgeting:
-            return "Slow your movements for clarity."
-        case .frozenStance:
-            return "Add purposeful gestures to emphasize key points."
+        case .thumbsUp:
+            return "Thumbs up detected."
+        case .thumbsDown:
+            return "Thumbs down detected."
+        case .fingers1:
+            return "Holding up 1 finger."
+        case .fingers2:
+            return "Holding up 2 fingers."
+        case .fingers3:
+            return "Holding up 3 fingers."
+        case .fingers4:
+            return "Holding up 4 fingers."
+        case .fingers5:
+            return "Holding up 5 fingers."
+        case .fingers6:
+            return "Holding up 6 fingers."
+        case .fingers7:
+            return "Holding up 7 fingers."
+        case .fingers8:
+            return "Holding up 8 fingers."
+        case .fingers9:
+            return "Holding up 9 fingers."
+        case .fingers10:
+            return "Holding up 10 fingers."
+        case .handAboveHead:
+            return "Hand is above your head."
+        case .handAtStomach:
+            return "Hand is at stomach level."
         }
     }
 
     var isNegative: Bool {
         switch self {
-        case .openPosture:
+        case .thumbsUp,
+             .fingers1,
+             .fingers2,
+             .fingers3,
+             .fingers4,
+             .fingers5,
+             .fingers6,
+             .fingers7,
+             .fingers8,
+             .fingers9,
+             .fingers10:
             return false
-        case .armsCrossed, .handsHidden, .fidgeting, .frozenStance:
-            return true
+        case .thumbsDown,
+             .handAboveHead,
+             .handAtStomach:
+            return false
         }
     }
 }

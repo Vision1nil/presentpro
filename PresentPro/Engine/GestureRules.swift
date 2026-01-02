@@ -44,30 +44,37 @@ enum GestureRules {
     static func isArmsCrossed(_ body: BodyPose) -> Bool {
         guard let lw = body.points[.leftWrist],
               let rw = body.points[.rightWrist],
-              let le = body.points[.leftElbow],
-              let re = body.points[.rightElbow],
               let ls = body.points[.leftShoulder],
               let rs = body.points[.rightShoulder] else {
             return false
         }
 
         let shoulderWidth = distance(ls, rs)
-        let wristsClose = distance(lw, rw) < shoulderWidth * 1.1
-        let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.9
-        let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.9
-        let wristInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
-            || (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
+        let torsoMinX = min(ls.x, rs.x)
+        let torsoMaxX = max(ls.x, rs.x)
+        let torsoMidX = (ls.x + rs.x) / 2
+        let shoulderMidY = (ls.y + rs.y) / 2
 
-        if wristsClose && wristInTorso && (leftNearRightElbow || rightNearLeftElbow) {
+        let wristsClose = distance(lw, rw) < shoulderWidth * 0.85
+        let wristsInsideTorso = (torsoMinX - 0.1...torsoMaxX + 0.1).contains(lw.x)
+            && (torsoMinX - 0.1...torsoMaxX + 0.1).contains(rw.x)
+        let wristsBelowShoulders = lw.y > shoulderMidY - 0.05 && rw.y > shoulderMidY - 0.05
+        let wristsNearMidline = abs(lw.x - torsoMidX) < shoulderWidth * 0.55
+            && abs(rw.x - torsoMidX) < shoulderWidth * 0.55
+
+        if wristsClose && wristsInsideTorso && wristsBelowShoulders && wristsNearMidline {
             return true
         }
 
-        let shouldersMidY = (ls.y + rs.y) / 2
-        let wristsNearShoulders = abs(lw.y - shouldersMidY) < 0.25 && abs(rw.y - shouldersMidY) < 0.25
-        let wristsInTorso = (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(lw.x)
-            && (min(ls.x, rs.x)...max(ls.x, rs.x)).contains(rw.x)
+        if let le = body.points[.leftElbow], let re = body.points[.rightElbow] {
+            let leftNearRightElbow = distance(lw, re) < shoulderWidth * 0.95
+            let rightNearLeftElbow = distance(rw, le) < shoulderWidth * 0.95
+            if wristsInsideTorso && (leftNearRightElbow || rightNearLeftElbow) {
+                return true
+            }
+        }
 
-        return wristsClose && wristsInTorso && wristsNearShoulders
+        return false
     }
 
     static func isHandsHidden(_ body: BodyPose) -> Bool {
@@ -107,6 +114,101 @@ enum GestureRules {
         let dy = a.y - b.y
         return sqrt(dx * dx + dy * dy)
     }
+
+    static func extendedFingerCount(for hand: HandPose, includeThumb: Bool = true) -> Int {
+        guard let wrist = hand.points[.wrist] else { return 0 }
+
+        var count = 0
+        if includeThumb,
+           isFingerExtended(wrist: wrist, mcp: hand.points[.thumbMP], tip: hand.points[.thumbTip], ratio: 1.15) {
+            count += 1
+        }
+        if isFingerExtended(wrist: wrist, mcp: hand.points[.indexMCP], tip: hand.points[.indexTip], ratio: 1.2) {
+            count += 1
+        }
+        if isFingerExtended(wrist: wrist, mcp: hand.points[.middleMCP], tip: hand.points[.middleTip], ratio: 1.2) {
+            count += 1
+        }
+        if isFingerExtended(wrist: wrist, mcp: hand.points[.ringMCP], tip: hand.points[.ringTip], ratio: 1.2) {
+            count += 1
+        }
+        if isFingerExtended(wrist: wrist, mcp: hand.points[.littleMCP], tip: hand.points[.littleTip], ratio: 1.2) {
+            count += 1
+        }
+        return count
+    }
+
+    static func thumbDirection(for hand: HandPose) -> ThumbDirection? {
+        guard let wrist = hand.points[.wrist],
+              let thumbTip = hand.points[.thumbTip],
+              let thumbIP = hand.points[.thumbIP],
+              let thumbMP = hand.points[.thumbMP] else {
+            return nil
+        }
+
+        let extended = isFingerExtended(wrist: wrist, mcp: thumbMP, tip: thumbTip, ratio: 1.15)
+        guard extended else { return nil }
+
+        if thumbTip.y < thumbIP.y - 0.02 && thumbIP.y < thumbMP.y {
+            return .up
+        }
+        if thumbTip.y > thumbIP.y + 0.02 && thumbIP.y > thumbMP.y {
+            return .down
+        }
+        return nil
+    }
+
+    static func handLocation(for hand: HandPose, body: BodyPose?) -> HandLocation? {
+        guard let wrist = hand.points[.wrist] else { return nil }
+        guard let body else { return nil }
+
+        let headCandidates: [CGPoint] = [
+            body.points[.nose],
+            body.points[.leftEye],
+            body.points[.rightEye],
+            body.points[.leftEar],
+            body.points[.rightEar],
+            body.points[.neck]
+        ].compactMap { $0 }
+
+        let headTopY = headCandidates.map(\.y).min() ?? body.points[.neck]?.y
+        let shoulderY = average(body.points[.leftShoulder], body.points[.rightShoulder])?.y
+        let hipY = average(body.points[.leftHip], body.points[.rightHip])?.y
+
+        if let headTopY, wrist.y < headTopY - 0.05 {
+            return .aboveHead
+        }
+        if let shoulderY, let hipY, wrist.y > shoulderY + 0.05 && wrist.y < hipY - 0.05 {
+            return .atStomach
+        }
+
+        return nil
+    }
+
+    private static func isFingerExtended(wrist: CGPoint,
+                                         mcp: CGPoint?,
+                                         tip: CGPoint?,
+                                         ratio: CGFloat) -> Bool {
+        guard let mcp, let tip else { return false }
+        let wristToTip = distance(wrist, tip)
+        let wristToMcp = distance(wrist, mcp)
+        return wristToTip > wristToMcp * ratio
+    }
+
+    private static func average(_ a: CGPoint?, _ b: CGPoint?) -> CGPoint? {
+        guard let a, let b else { return nil }
+        return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+    }
+}
+
+enum ThumbDirection: Equatable {
+    case up
+    case down
+}
+
+enum HandLocation: Equatable {
+    case aboveHead
+    case atStomach
 }
 
 enum FramingHint: Equatable {
