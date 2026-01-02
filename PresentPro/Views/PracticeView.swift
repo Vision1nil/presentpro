@@ -30,20 +30,21 @@ struct PracticeView: View {
                         FramingGuideOverlay(message: message)
                     }
 
-            if viewModel.showDebugHUD {
-                DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
-                             leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
-                             rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
-                             frameCount: viewModel.debugFrameCount,
-                             visionError: viewModel.debugVisionError,
-                             bodyObservations: viewModel.debugBodyObservations,
-                             handObservations: viewModel.debugHandObservations,
-                             bodyConfidence: viewModel.debugBodyConfidence,
-                             poseUpdates: viewModel.debugPoseUpdateCount,
-                             isBodyVisible: viewModel.isBodyVisible,
-                             framingHint: viewModel.framingHint,
-                             activeGestures: viewModel.activeGestures)
-            }
+                    DebugOverlay(bodyCount: viewModel.bodyPose?.points.count ?? 0,
+                                 leftHandCount: viewModel.leftHandPose?.points.count ?? 0,
+                                 rightHandCount: viewModel.rightHandPose?.points.count ?? 0,
+                                 frameCount: viewModel.debugFrameCount,
+                                 visionError: viewModel.debugVisionError,
+                                 bodyObservations: viewModel.debugBodyObservations,
+                                 handObservations: viewModel.debugHandObservations,
+                                 bodyConfidence: viewModel.debugBodyConfidence,
+                                 poseUpdates: viewModel.debugPoseUpdateCount,
+                                 isBodyVisible: viewModel.isBodyVisible,
+                                 framingHint: viewModel.framingHint,
+                                 activeGestures: viewModel.activeGestures)
+                    .opacity(viewModel.showDebugHUD ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.2), value: viewModel.showDebugHUD)
+                    .allowsHitTesting(false)
 
                     if let feedback = viewModel.feedbackMessage {
                         FeedbackBadge(message: feedback, isNegative: viewModel.feedbackIsNegative)

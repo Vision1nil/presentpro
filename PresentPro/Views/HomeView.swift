@@ -30,6 +30,17 @@ struct HomeView: View {
                 .buttonStyle(.borderedProminent)
                 .padding(.horizontal, 32)
 
+                NavigationLink {
+                    GestureDataCollectionView()
+                } label: {
+                    Text("Data Collection")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                }
+                .buttonStyle(.bordered)
+                .padding(.horizontal, 32)
+
                 Spacer()
             }
             .padding(.top, 80)

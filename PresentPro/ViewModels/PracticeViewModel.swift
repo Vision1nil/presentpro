@@ -67,7 +67,7 @@ final class PracticeViewModel: ObservableObject {
             self.rightHandPose = rightHand
             self.debugPoseUpdateCount += 1
 
-            self.gestureClassifier.analyze(body: body)
+            self.gestureClassifier.analyze(body: body, leftHand: leftHand, rightHand: rightHand)
             if let feedback = self.gestureClassifier.currentFeedback {
                 self.feedbackMessage = feedback.message
                 self.feedbackIsNegative = feedback.type.isNegative
