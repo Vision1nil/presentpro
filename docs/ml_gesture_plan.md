@@ -26,23 +26,22 @@ Decision: Option A is final, and the model should support partial visibility (e.
 
 ## 2) Gesture Set (Final)
 
-Total classes: 16 (15ish target).
+Total classes: 15 (15ish target, plus neutral and head_down).
 
 | ID | Label | Description | Category |
 |----|-------|-------------|----------|
 | N1 | arms_crossed | Arms folded across chest | Negative |
-| N2 | hands_in_pockets | One or both hands in pockets | Negative |
+| N2 | hands_in_pockets_lap | One or both hands in pockets or resting in lap | Negative |
 | N3 | hands_behind_back | Hands clasped behind body | Negative |
-| N4 | fig_leaf | Hands clasped together in front of groin | Negative |
-| N5 | self_touch_face | Hand touching face, mouth, or chin | Negative |
-| N6 | self_touch_neck | Hand touching neck or throat | Negative |
-| N7 | arm_gripping | Hand gripping opposite upper arm | Negative |
-| N8 | slouching | Shoulders hunched forward, poor posture | Negative |
+| N4 | self_touch_face | Hand touching face, mouth, or chin (including chin resting on hand) | Negative |
+| N5 | self_touch_neck | Hand touching neck or throat | Negative |
+| N6 | arm_gripping | Hand gripping opposite upper arm | Negative |
+| N7 | slouching | Shoulders hunched forward, poor posture | Negative |
+| N8 | head_down | Head tilted down / not looking at audience | Negative |
 | P1 | open_posture | Arms relaxed at sides or open, shoulders back | Positive |
 | P2 | steeple | Fingertips of both hands touching, pointing upward | Positive |
 | P3 | open_palms | Palms visible and facing outward toward audience | Positive |
-| P4 | precision_grip | Thumb and index finger pinched together | Positive |
-| P5 | power_stance | Feet shoulder-width apart, shoulders back | Positive |
+| P4 | referring_to_item | Gesture indicating a physical or visual item/slide | Positive |
 | C1 | pointing | Index finger extended and pointing outward | Caution |
 | C2 | fist | Hand closed into a tight fist | Caution |
 | B1 | neutral | No specific pose, transitional or resting state | Neutral |

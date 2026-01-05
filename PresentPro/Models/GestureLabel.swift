@@ -17,20 +17,19 @@ enum GestureCategory: String {
 enum GestureLabel: String, CaseIterable, Identifiable {
     // Negative (alert)
     case armsCrossed = "arms_crossed"
-    case handsInPockets = "hands_in_pockets"
+    case handsInPockets = "hands_in_pockets_lap"
     case handsBehindBack = "hands_behind_back"
-    case figLeaf = "fig_leaf"
     case selfTouchFace = "self_touch_face"
     case selfTouchNeck = "self_touch_neck"
     case armGripping = "arm_gripping"
     case slouching = "slouching"
+    case headDown = "head_down"
 
     // Positive (reinforce)
     case openPosture = "open_posture"
     case steeple = "steeple"
     case openPalms = "open_palms"
-    case precisionGrip = "precision_grip"
-    case powerStance = "power_stance"
+    case referringToItem = "referring_to_item"
 
     // Caution (contextual)
     case pointing = "pointing"
@@ -46,17 +45,16 @@ enum GestureLabel: String, CaseIterable, Identifiable {
         case .armsCrossed,
              .handsInPockets,
              .handsBehindBack,
-             .figLeaf,
              .selfTouchFace,
              .selfTouchNeck,
              .armGripping,
-             .slouching:
+             .slouching,
+             .headDown:
             return .negative
         case .openPosture,
              .steeple,
              .openPalms,
-             .precisionGrip,
-             .powerStance:
+             .referringToItem:
             return .positive
         case .pointing,
              .fist:
@@ -69,18 +67,17 @@ enum GestureLabel: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .armsCrossed: return "Arms Crossed"
-        case .handsInPockets: return "Hands in Pockets"
+        case .handsInPockets: return "Hands in Pockets/Lap"
         case .handsBehindBack: return "Hands Behind Back"
-        case .figLeaf: return "Fig Leaf"
-        case .selfTouchFace: return "Self Touch Face"
+        case .selfTouchFace: return "Self Touch Face/Chin"
         case .selfTouchNeck: return "Self Touch Neck"
         case .armGripping: return "Arm Gripping"
         case .slouching: return "Slouching"
+        case .headDown: return "Head Down"
         case .openPosture: return "Open Posture"
         case .steeple: return "Steeple"
         case .openPalms: return "Open Palms"
-        case .precisionGrip: return "Precision Grip"
-        case .powerStance: return "Power Stance"
+        case .referringToItem: return "Referring to Item"
         case .pointing: return "Pointing"
         case .fist: return "Fist"
         case .neutral: return "Neutral"

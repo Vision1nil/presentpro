@@ -124,6 +124,7 @@ PresentPro/
 │   ├── ml_gesture_plan.md
 │   ├── models.md
 │   ├── phase_1.md
+│   ├── todo.md
 │   └── questions.md
 └── PresentPro.xcodeproj
 ```
@@ -168,6 +169,7 @@ PresentPro/
 - [docs/gesture_plan.md](./docs/gesture_plan.md) - Gesture plan (rules-based)
 - [docs/ml_gesture_plan.md](./docs/ml_gesture_plan.md) - ML gesture transition plan
 - [docs/llm_integration.md](./docs/llm_integration.md) - LLM integration ideas
+- [docs/todo.md](./docs/todo.md) - ML + gaze follow-ups
 
 ---
 
