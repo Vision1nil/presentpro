@@ -6,6 +6,42 @@ PresentPro uses SwiftData for persistence and Codable structs for in-memory data
 
 ---
 
+## Remote Models (Supabase)
+
+PresentPro uses Supabase for authentication and a minimal app-facing profile record.
+
+### `auth.users` (Supabase-managed)
+
+- Credentials + provider identities (email/password now; Apple later).
+- Not accessed directly from the app; accessed via Supabase Auth SDK.
+
+### `public.profiles`
+
+App-facing user profile and role gating.
+
+```sql
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  first_name text,
+  last_name text,
+  date_of_birth date,
+  role text not null default 'user',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+```
+
+Notes:
+- Created automatically via a DB trigger at signup (see `docs/profiles_trigger.md`).
+- RLS allows users to read only their own profile row; updates are disabled to prevent self-promotion.
+
+### App model: `UserProfile`
+
+`UserProfile` is a lightweight struct derived from `public.profiles` for routing + UI.
+
+---
+
 ## SwiftData Models
 
 ### PracticeSession
@@ -173,4 +209,3 @@ enum SpeechEventType: String, Codable, CaseIterable {
 - Computed scores should live in a scorer/engine layer, not as stored fields.
 - Keep event arrays compact; avoid per-frame persistence.
 - Consider model versioning if schemas evolve.
-

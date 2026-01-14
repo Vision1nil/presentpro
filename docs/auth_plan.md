@@ -3,93 +3,38 @@
 ## Goals (v0)
 
 - Require login before accessing the app.
-- Support **email/password** and **Sign in with Apple**.
+- Support **email/password** (Apple sign-in later).
 - Route **admin** users to the current internal tooling (Practice + Data Collection).
-- Route **non-admin** users to a placeholder home for now.
+- Route **non-admin** users to a placeholder home for now (no Practice access yet).
 - Keep real-time coaching deterministic and on-device; any uploads happen post-session.
 
-## Key Decisions
+## Current Status (implemented)
 
-- **Auth provider:** Supabase Auth (email/password + Apple).
-- **App persistence:** SwiftData for on-device sessions/events/settings.
-- **Admin gating:** start with an email allowlist (dev), move to a server-side `role` in `profiles` for production.
-- **Transcript storage:** start local; plan + decide cloud storage/sync rules explicitly (see `docs/todo.md`).
-- **Email verification:** off for v0.
+- App router + session state: `PresentPro/AppState/AppSession.swift`, `PresentPro/AppState/RootView.swift`.
+- Auth UI (email/password): `PresentPro/Features/Auth/` (`SignInView`, `SignUpView`) with password policy + DOB/name fields.
+- Supabase integration: `PresentPro/Services/SupabaseService.swift` using `SUPABASE_PUBLISHABLE_KEY` (fallback `SUPABASE_ANON_KEY`).
+- Admin gating: `public.profiles.role` (`admin`/`user`).
+- Non-admin home placeholder: `PresentPro/Views/UserHomeView.swift`.
 
-## App Structure Changes (iOS)
+## Backend (minimal “base setup”)
 
-1) Add an app router + auth state
-- `PresentPro/AppState/AppSession.swift` (holds auth state, current user, role)
-- `PresentPro/AppState/RootView.swift` (switches `AuthFlow` vs `MainFlow`)
+- Supabase Auth handles credentials.
+- `public.profiles` stores app-facing profile fields and `role`.
+- `public.handle_new_user` trigger auto-creates a `profiles` row at signup.
+- RLS allows users to **read their own** `profiles` row; updates are disabled to prevent role escalation.
 
-2) Add an auth feature area
-- `PresentPro/Features/Auth/` (views + view models)
-  - `SignInView`, `SignUpView`, `AuthViewModel`
-  - `AppleSignInButton` wrapper (AuthenticationServices)
+Implementation: `supabase/migrations/20260114075958_profiles_add_fields_and_trigger.sql` (also documented in `docs/profiles_trigger.md`).
 
-3) Split admin vs user home
-- Rename current `HomeView` to `AdminHomeView` (keep “Start Practice” + “Data Collection”).
-- Add `UserHomeView` placeholder (e.g., “Start Practice”, “History (coming soon)”).
+## Secrets / Configuration (dev)
 
-4) Navigation ownership cleanup
-- Ensure **one** `NavigationStack` per flow (avoid nested stacks inside home screens).
+- iOS reads config from `PresentPro/Config/PresentPro.xcconfig` (committed), which optionally includes `PresentPro/Config/Secrets.xcconfig` (gitignored), via build settings → Info.plist keys.
+- CLI tooling uses `.env` (gitignored) for `supabase db push` and other local scripts.
 
-## Backend (Minimal “Base Setup”)
+## Next Steps
 
-Auth-only gets you login/signup, but you still want a small app-facing profile record.
-
-**Tables**
-- Supabase-managed `auth.users` (credentials, providers).
-- `public.profiles`
-  - `id: uuid` (PK, FK → `auth.users.id`)
-  - `email: text`
-  - `role: text` (`admin`/`user`)
-  - `created_at`, `updated_at`
-
-**Policies**
-- RLS: users can read/update their own `profiles` row.
-- Admin role should come from `profiles.role` (not from app-local secrets).
-
-## Milestones
-
-1) **Routing scaffold (no backend yet)**
-- Implement `RootView` + `AppSession`.
-- Add placeholder `AuthFlow` and wire admin vs user routing using a local allowlist.
-
-2) **Email/password auth (Supabase)**
-- Add Supabase client config via non-committed build config (see “Secrets” below).
-- Implement sign up, sign in, sign out, password reset.
-- Persist session tokens (Keychain).
-
-3) **Sign in with Apple (Supabase)**
-- Add Xcode capability + AuthenticationServices flow.
-- Configure Apple provider in Supabase.
-
-4) **Profiles + admin role**
-- On first login, ensure `profiles` row exists.
-- Fetch `profiles.role` at app start and route to `AdminHomeView` or `UserHomeView`.
-
-5) **Local history (SwiftData)**
-- Implement `PracticeSession` (and event models) + `SessionRecorder` actor.
-- Scope local data by `userId` so multi-account on one device is clean.
-
-6) **History UI**
-- Sessions list + session detail (transcript and metrics, as available).
-
-7) **Paywall (later)**
-- StoreKit 2 entitlements + a small `EntitlementService`.
-- Optionally mirror entitlements server-side to support cross-device restore and web.
-
-## Secrets / Configuration (Dev)
-
-- `.env` is useful for local scripts, but iOS apps typically use a non-committed `.xcconfig` (recommended).
-- Keep Supabase keys and any allowlists out of source control.
-- Admin “password” should never be embedded in the app; use it only to sign into the admin account during development.
-
-## What I Need From You (to implement next)
-
-1) Confirm: **Supabase** as the auth backend for v0?
-2) Do you want **email verification** enforced at sign-up?
-3) For Apple sign-in: do you have an Apple Developer account set up for bundle id `com.harshit.PresentPro`?
-4) Admin allowlist: is it just `harshit.agrawal2009@outlook.com` or more emails?
-5) Should the app work offline after the first successful login (recommended), or require network every launch?
+1) Create accounts (email/password), then set the admin role in Supabase:
+   - Supabase Dashboard → Table Editor → `profiles` → set `role = admin` for `harshit.agrawal2009@outlook.com`.
+2) Add Apple Sign-In (native) once v0 email/password is stable.
+3) Add local session history + summary stats UI (SwiftData), then consider cloud sync.
+   - Transcript storage needs an explicit retention/deletion + encryption plan (see `docs/todo.md`).
+4) Add paywall gating later (StoreKit 2).

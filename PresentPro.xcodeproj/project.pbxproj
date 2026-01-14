@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		EE560C1D2F178AF400287C3E /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 3762630C5CC24DD4A7B121C1 /* Supabase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		EECAF8B32F0611C30042233E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -24,6 +28,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = PresentPro/Config/PresentPro.xcconfig; sourceTree = "<group>"; };
 		EECAF8A32F0611C20042233E /* PresentPro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PresentPro.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EECAF8B22F0611C30042233E /* PresentProTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EECAF8BC2F0611C30042233E /* PresentProUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -52,6 +57,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EE560C1D2F178AF400287C3E /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -72,6 +78,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		EE560C1E2F178AF400287C3E /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		EECAF89A2F0611C20042233E = {
 			isa = PBXGroup;
 			children = (
@@ -79,6 +93,7 @@
 				EECAF8B52F0611C30042233E /* PresentProTests */,
 				EECAF8BF2F0611C30042233E /* PresentProUITests */,
 				EECAF8A42F0611C20042233E /* Products */,
+				EE560C1E2F178AF400287C3E /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -112,6 +127,7 @@
 			);
 			name = PresentPro;
 			packageProductDependencies = (
+				3762630C5CC24DD4A7B121C1 /* Supabase */,
 			);
 			productName = PresentPro;
 			productReference = EECAF8A32F0611C20042233E /* PresentPro.app */;
@@ -195,6 +211,9 @@
 			);
 			mainGroup = EECAF89A2F0611C20042233E;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				DB9E26A2C656449782B9A6E4 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EECAF8A42F0611C20042233E /* Products */;
 			projectDirPath = "";
@@ -392,23 +411,20 @@
 		};
 		EECAF8C72F0611C30042233E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PresentPro/PresentPro.entitlements;
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = NH9YK4A9M4;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PresentPro/PresentPro-Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "PresentPro needs camera access to analyze your presentation body language and gestures.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PresentPro needs microphone access to analyze your speech patterns and detect filler words.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "PresentPro uses speech recognition to transcribe your practice sessions and provide feedback.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -430,23 +446,20 @@
 		};
 		EECAF8C82F0611C30042233E /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PresentPro/PresentPro.entitlements;
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = NH9YK4A9M4;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PresentPro/PresentPro-Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "PresentPro needs camera access to analyze your presentation body language and gestures.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PresentPro needs microphone access to analyze your speech patterns and detect filler words.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "PresentPro uses speech recognition to transcribe your practice sessions and provide feedback.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -590,6 +603,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		DB9E26A2C656449782B9A6E4 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase-community/supabase-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.40.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3762630C5CC24DD4A7B121C1 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DB9E26A2C656449782B9A6E4 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EECAF89B2F0611C20042233E /* Project object */;
 }

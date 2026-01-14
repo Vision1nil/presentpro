@@ -23,6 +23,9 @@ Paste the SQL below into `SQL Editor` and run it.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
+  first_name text,
+  last_name text,
+  date_of_birth date,
   role text not null default 'user',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -52,8 +55,15 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, role)
-  values (new.id, new.email, 'user')
+  insert into public.profiles (id, email, first_name, last_name, date_of_birth, role)
+  values (
+    new.id,
+    new.email,
+    nullif(new.raw_user_meta_data->>'first_name', ''),
+    nullif(new.raw_user_meta_data->>'last_name', ''),
+    nullif(new.raw_user_meta_data->>'date_of_birth', '')::date,
+    'user'
+  )
   on conflict (id) do nothing;
   return new;
 end;
@@ -73,15 +83,10 @@ on public.profiles
 for select
 to authenticated
 using (id = auth.uid());
-
-drop policy if exists "profiles_update_own" on public.profiles;
-create policy "profiles_update_own"
-on public.profiles
-for update
-to authenticated
-using (id = auth.uid())
-with check (id = auth.uid());
 ```
+
+Notes:
+- This deliberately does **not** allow users to update `profiles` (especially `role`). Admin promotion should only happen via the Supabase dashboard (or a trusted server/edge function later).
 
 ## Admin setup (manual, as requested)
 
@@ -91,3 +96,10 @@ After you create your user account:
 2) Find the row for `email = harshit.agrawal2009@outlook.com`
 3) Set `role` to `admin`
 
+## If you already ran an earlier version of this SQL
+
+If you previously created a policy that allows users to update their `profiles` row, remove it:
+
+```sql
+drop policy if exists "profiles_update_own" on public.profiles;
+```

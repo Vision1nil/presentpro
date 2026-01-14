@@ -10,6 +10,8 @@ import SwiftData
 
 @main
 struct PresentProApp: App {
+    @StateObject private var session = AppSession()
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
@@ -25,7 +27,8 @@ struct PresentProApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environmentObject(session)
         }
         .modelContainer(sharedModelContainer)
     }

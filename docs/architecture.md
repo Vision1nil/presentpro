@@ -24,6 +24,25 @@ SessionRecorder -> SwiftData (PracticeSession, SpeechEvent, GestureEvent)
 
 ---
 
+## Auth + Profiles (Supabase)
+
+PresentPro requires login. Authentication and minimal profile data live in Supabase; real-time coaching stays on-device.
+
+Auth flow:
+
+```
+RootView
+  -> AppSession (listens to auth state changes)
+    -> SupabaseService (actor)
+      -> Supabase Auth + PostgREST (profiles)
+```
+
+At app start (and after sign-in/sign-up), `AppSession` fetches the current user’s `public.profiles` row and routes:
+- `role = admin` → `AdminHomeView` (Practice + Data Collection)
+- `role = user` → `UserHomeView` (placeholder home)
+
+---
+
 ## Core Services
 
 ### CameraService
@@ -88,7 +107,9 @@ Persisted entities:
 - `SpeechEvent` (timestamped occurrences)
 
 Data policy:
-- On-device only, no external uploads.
+- Real-time audio/video processing is on-device.
+- No media uploads by default (uploads, if any, should be opt-in and post-session).
+- Minimal account/profile fields are stored in Supabase (`auth.users`, `public.profiles`).
 - Optional pruning of older sessions (user setting).
 
 ---
@@ -116,4 +137,3 @@ Data policy:
 - **Unit tests** for scoring logic using deterministic metrics.
 - **Integration tests** for session recording without camera/speech (mocked services).
 - **Manual tests** on-device for Vision/Speech accuracy and performance.
-
