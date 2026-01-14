@@ -119,6 +119,8 @@ PresentPro/
 ├── docs/
 │   ├── architecture.md
 │   ├── data_collection_steps.md
+│   ├── datascraping.md
+│   ├── datascraping_v2.md
 │   ├── gesture_plan.md
 │   ├── llm_integration.md
 │   ├── ml_gesture_plan.md
@@ -168,6 +170,7 @@ PresentPro/
 - [docs/phase_1.md](./docs/phase_1.md) - Phase 1 plan
 - [docs/gesture_plan.md](./docs/gesture_plan.md) - Gesture plan (rules-based)
 - [docs/ml_gesture_plan.md](./docs/ml_gesture_plan.md) - ML gesture transition plan
+- [docs/datascraping_v2.md](./docs/datascraping_v2.md) - Scrutinized web scraping + labeling tool spec
 - [docs/llm_integration.md](./docs/llm_integration.md) - LLM integration ideas
 - [docs/todo.md](./docs/todo.md) - ML + gaze follow-ups
 

@@ -6,6 +6,7 @@
 - Add ARKit TrueDepth eye-contact detection as an optional upgrade path.
 - Add gesture timestamps with descriptions to session outputs.
 - Add transcript timestamps for spoken content.
+- Decide transcript storage strategy (local vs sync), including encryption-at-rest, retention/deletion, and RLS rules.
 
 ## ML Pipeline
 - Implement Create ML training and evaluate against 80% accuracy target.

@@ -84,7 +84,7 @@ Total samples for 15 classes:
 - Build a normalized feature vector per sample.
 - Normalize by center + scale of all joints.
 - Keep consistent joint order for body + left hand + right hand.
-- Use upper-body joints only (no hips/knees/ankles/root for now).
+- Use upper body through the waist (include hips + root; exclude knees/ankles).
 - Include a visibility mask to handle missing joints.
 
 ### 4.2 Train Model
