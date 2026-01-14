@@ -93,10 +93,10 @@ PresentPro uses Apple's Vision framework to track your body pose (19 joints) and
 
 ## Privacy
 
-- **100% on-device processing** - no cloud uploads
+- **100% on-device processing** - no cloud uploads of media by default
 - Video/audio never leaves your device
-- Session data stored locally only
-- No account required
+- Session data stored locally (SwiftData) for now
+- Account required (v0) to support history + future paywall; minimal profile fields stored in Supabase
 
 ---
 
@@ -106,8 +106,11 @@ PresentPro uses Apple's Vision framework to track your body pose (19 joints) and
 PresentPro/
 ├── PresentPro/                  # App sources
 │   ├── App/
+│   ├── AppState/
+│   ├── Config/
 │   ├── DataCollection/
 │   ├── Engine/
+│   ├── Features/
 │   ├── Models/
 │   ├── Services/
 │   ├── Utilities/
