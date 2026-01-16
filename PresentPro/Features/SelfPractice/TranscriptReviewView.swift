@@ -10,8 +10,19 @@ import UIKit
 
 struct TranscriptReviewView: View {
     let record: TranscriptRecord
+    let doneTitle: String
     let onDone: () -> Void
-    let onPracticeAgain: () -> Void
+    let onPracticeAgain: (() -> Void)?
+
+    init(record: TranscriptRecord,
+         doneTitle: String = "Done",
+         onDone: @escaping () -> Void,
+         onPracticeAgain: (() -> Void)? = nil) {
+        self.record = record
+        self.doneTitle = doneTitle
+        self.onDone = onDone
+        self.onPracticeAgain = onPracticeAgain
+    }
 
     @State private var showTimestamps = true
     @State private var copiedToastVisible = false
@@ -164,13 +175,15 @@ struct TranscriptReviewView: View {
 
     private var actions: some View {
         HStack(spacing: 12) {
-            Button("Practice again") {
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                onPracticeAgain()
+            if let onPracticeAgain {
+                Button("Practice again") {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    onPracticeAgain()
+                }
+                .buttonStyle(ReviewButtonStyle(kind: .secondary))
             }
-            .buttonStyle(ReviewButtonStyle(kind: .secondary))
 
-            Button("Done") {
+            Button(doneTitle) {
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 onDone()
             }
@@ -390,4 +403,3 @@ private struct ToastView: View {
         TranscriptReviewView(record: record, onDone: {}, onPracticeAgain: {})
     }
 }
-

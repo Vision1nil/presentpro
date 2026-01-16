@@ -7,8 +7,8 @@
 
 import Foundation
 
-struct UserProfile: Equatable, Codable, Identifiable {
-    enum Role: String, Codable {
+nonisolated struct UserProfile: Equatable, Codable, Identifiable, Sendable {
+    enum Role: String, Codable, Sendable {
         case admin
         case user
     }
@@ -28,4 +28,3 @@ struct UserProfile: Equatable, Codable, Identifiable {
         return email ?? "there"
     }
 }
-

@@ -7,8 +7,8 @@
 
 import Foundation
 
-struct SupabaseAuthStateChange: Sendable {
+nonisolated struct SupabaseAuthStateChange: Sendable {
     let event: SupabaseAuthChangeEvent
     let sessionPresent: Bool
+    let sessionIsExpired: Bool
 }
-

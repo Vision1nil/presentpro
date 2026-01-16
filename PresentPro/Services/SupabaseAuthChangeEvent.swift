@@ -7,11 +7,10 @@
 
 import Foundation
 
-enum SupabaseAuthChangeEvent: Equatable {
+nonisolated enum SupabaseAuthChangeEvent: Equatable, Sendable {
     case initialSession
     case signedIn
     case signedOut
     case tokenRefreshed
     case userUpdated
 }
-

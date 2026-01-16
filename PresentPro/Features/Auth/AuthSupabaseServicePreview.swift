@@ -10,7 +10,9 @@ import Foundation
 struct AuthSupabaseServicePreview: SupabaseServicing {
     func authStateChanges() async -> AsyncStream<SupabaseAuthStateChange> {
         AsyncStream { continuation in
-            continuation.yield(SupabaseAuthStateChange(event: .initialSession, sessionPresent: false))
+            continuation.yield(SupabaseAuthStateChange(event: .initialSession,
+                                                       sessionPresent: false,
+                                                       sessionIsExpired: false))
             continuation.finish()
         }
     }
@@ -22,4 +24,3 @@ struct AuthSupabaseServicePreview: SupabaseServicing {
         UserProfile(id: UUID(), email: "test@example.com", firstName: "Harshit", lastName: "Agrawal", dateOfBirth: nil, role: .admin)
     }
 }
-

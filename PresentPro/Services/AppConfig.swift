@@ -8,7 +8,7 @@
 import Foundation
 
 enum AppConfig {
-    private static func cleaned(_ value: String) -> String {
+    nonisolated private static func cleaned(_ value: String) -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.count >= 2, trimmed.hasPrefix("\""), trimmed.hasSuffix("\"") {
             return String(trimmed.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -19,7 +19,7 @@ enum AppConfig {
         return trimmed
     }
 
-    static var supabaseURL: URL {
+    nonisolated static var supabaseURL: URL {
         guard let rawString = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String else {
             fatalError("Missing SUPABASE_URL. Ensure `PresentPro/PresentPro-Info.plist` is used and `PresentPro/Config/Secrets.xcconfig` sets SUPABASE_URL (use https:$(PP_SLASH)$(PP_SLASH)... to avoid `//` comments in .xcconfig).")
         }
@@ -36,7 +36,7 @@ enum AppConfig {
         return url
     }
 
-    static var supabaseKey: String {
+    nonisolated static var supabaseKey: String {
         if let publishableRaw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String {
             let publishable = cleaned(publishableRaw)
             if !publishable.isEmpty {

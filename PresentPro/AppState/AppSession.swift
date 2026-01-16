@@ -22,8 +22,8 @@ final class AppSession: ObservableObject {
 
     @Published private(set) var state: State = .loading
 
-    init(supabaseService: SupabaseServicing = SupabaseService()) {
-        self.supabaseService = supabaseService
+    init(supabaseService: SupabaseServicing? = nil) {
+        self.supabaseService = supabaseService ?? SupabaseService()
         listenForAuthChanges()
     }
 
@@ -65,12 +65,21 @@ final class AppSession: ObservableObject {
         authTask = Task { [weak self] in
             guard let self else { return }
             for await change in await supabaseService.authStateChanges() {
-                await self.handleAuthChange(event: change.event, sessionPresent: change.sessionPresent)
+                await self.handleAuthChange(event: change.event,
+                                            sessionPresent: change.sessionPresent,
+                                            sessionIsExpired: change.sessionIsExpired)
             }
         }
     }
 
-    private func handleAuthChange(event: SupabaseAuthChangeEvent, sessionPresent: Bool) async {
+    private func handleAuthChange(event: SupabaseAuthChangeEvent,
+                                  sessionPresent: Bool,
+                                  sessionIsExpired: Bool) async {
+        if sessionPresent, sessionIsExpired {
+            state = .signedOut
+            return
+        }
+
         switch (event, sessionPresent) {
         case (_, false), (.signedOut, _):
             state = .signedOut

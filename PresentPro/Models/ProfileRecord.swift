@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct ProfileRecord: Decodable {
+nonisolated struct ProfileRecord: Decodable, Sendable {
     let id: UUID
     let email: String?
     let firstName: String?
@@ -33,4 +33,3 @@ struct ProfileRecord: Decodable {
                     role: role)
     }
 }
-

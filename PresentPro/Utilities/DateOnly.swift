@@ -8,7 +8,7 @@
 import Foundation
 
 struct DateOnly {
-    static func parse(_ string: String) -> Date? {
+    nonisolated static func parse(_ string: String) -> Date? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = trimmed.split(separator: "-").map(String.init)
         guard parts.count == 3,
@@ -27,7 +27,7 @@ struct DateOnly {
         return components.date
     }
 
-    static func format(_ date: Date) -> String {
+    nonisolated static func format(_ date: Date) -> String {
         let calendar = Calendar(identifier: .gregorian)
         let components = calendar.dateComponents(in: TimeZone(secondsFromGMT: 0) ?? .current, from: date)
         let year = components.year ?? 0
@@ -36,4 +36,3 @@ struct DateOnly {
         return String(format: "%04d-%02d-%02d", year, month, day)
     }
 }
-

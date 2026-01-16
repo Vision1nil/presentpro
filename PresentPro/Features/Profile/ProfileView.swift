@@ -15,7 +15,10 @@ struct ProfileView: View {
     @Query(sort: \TranscriptSession.createdAt, order: .reverse) private var transcripts: [TranscriptSession]
 
     @State private var showClearTranscriptsConfirm = false
+    @State private var showDeleteTranscriptConfirm = false
     @State private var transcriptsErrorMessage: String?
+    @State private var selectedTranscriptRecord: TranscriptRecord?
+    @State private var transcriptPendingDelete: TranscriptSession?
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -30,6 +33,7 @@ struct ProfileView: View {
                 header
                 detailsCard
                 transcriptsCard
+                transcriptHistoryCard
                 footerCard
             }
             .padding(.horizontal, 18)
@@ -52,6 +56,27 @@ struct ProfileView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes the transcript text stored on-device. This can’t be undone.")
+        }
+        .confirmationDialog("Delete transcript?",
+                            isPresented: $showDeleteTranscriptConfirm,
+                            titleVisibility: .visible) {
+            Button("Delete transcript", role: .destructive) {
+                deletePendingTranscript()
+            }
+            Button("Cancel", role: .cancel) {
+                transcriptPendingDelete = nil
+            }
+        } message: {
+            Text("This removes the selected transcript from this device.")
+        }
+        .sheet(item: $selectedTranscriptRecord) { record in
+            ZStack {
+                UserShellBackgroundView()
+                TranscriptReviewView(record: record,
+                                     doneTitle: "Close",
+                                     onDone: { selectedTranscriptRecord = nil })
+            }
+            .presentationDragIndicator(.visible)
         }
         .overlay {
             if let message = transcriptsErrorMessage {
@@ -220,12 +245,197 @@ struct ProfileView: View {
         return dateFormatter.string(from: date)
     }
 
+    private var transcriptHistoryCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(PresentProTheme.Colors.accent)
+                Text("Recent transcripts")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                Spacer()
+                Text("\(min(transcripts.count, 10)) / \(transcripts.count)")
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(PresentProTheme.Colors.background.opacity(0.35))
+                    .clipShape(Capsule())
+            }
+
+            if transcripts.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("No transcripts yet")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                    Text("Run a Self Practice session to record your first transcript.")
+                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PresentProTheme.Colors.background.opacity(0.35))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                )
+            } else {
+                VStack(spacing: 10) {
+                    ForEach(Array(transcripts.prefix(10).enumerated()), id: \.element.id) { index, session in
+                        TranscriptHistoryRow(session: session,
+                                             isFirst: index == 0,
+                                             open: { openTranscript(session) },
+                                             requestDelete: { requestDeleteTranscript(session) })
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+    }
+
     private func clearTranscripts() {
         do {
             try TranscriptStore(modelContext: modelContext).clearAll()
         } catch {
             transcriptsErrorMessage = error.localizedDescription
         }
+    }
+
+    private func requestDeleteTranscript(_ session: TranscriptSession) {
+        transcriptPendingDelete = session
+        showDeleteTranscriptConfirm = true
+    }
+
+    private func deletePendingTranscript() {
+        guard let session = transcriptPendingDelete else { return }
+        transcriptPendingDelete = nil
+
+        modelContext.delete(session)
+        do {
+            try modelContext.save()
+        } catch {
+            transcriptsErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func openTranscript(_ session: TranscriptSession) {
+        do {
+            let store = TranscriptStore(modelContext: modelContext)
+            selectedTranscriptRecord = try store.record(from: session)
+        } catch {
+            transcriptsErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct TranscriptHistoryRow: View {
+    let session: TranscriptSession
+    let isFirst: Bool
+    let open: () -> Void
+    let requestDelete: () -> Void
+
+    private let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: open) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(subjectTitle)
+                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(PresentProTheme.Colors.accent.opacity(isFirst ? 0.24 : 0.16))
+                                .clipShape(Capsule())
+
+                            Spacer(minLength: 8)
+
+                            Text(dateFormatter.string(from: session.createdAt))
+                                .font(.system(.caption, design: .rounded).weight(.semibold))
+                                .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                        }
+
+                        Text(detailLine)
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                            .lineLimit(1)
+
+                        Text(snippetText)
+                            .font(.system(.subheadline, design: .rounded).weight(.medium))
+                            .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                            .lineLimit(2)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PresentProTheme.Colors.background.opacity(0.35))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button(role: .destructive, action: requestDelete) {
+                Image(systemName: "trash")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(PresentProTheme.Colors.danger)
+                    .frame(width: 36, height: 36)
+                    .background(PresentProTheme.Colors.background.opacity(0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete transcript")
+        }
+    }
+
+    private var subjectTitle: String {
+        PracticeSubject(rawValue: session.subjectRaw)?.title ?? "Self Practice"
+    }
+
+    private var detailLine: String {
+        "\(timeString(session.durationSeconds)) • \(session.fullText.split(whereSeparator: { $0.isWhitespace }).count) words"
+    }
+
+    private var snippetText: String {
+        let prompt = session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !prompt.isEmpty {
+            return "Prompt: \(prompt)"
+        }
+
+        let trimmed = session.fullText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "No transcript captured."
+        }
+        return trimmed
+    }
+
+    private func timeString(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        let remainder = max(0, seconds) % 60
+        return String(format: "%d:%02d", minutes, remainder)
     }
 }
 

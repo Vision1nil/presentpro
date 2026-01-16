@@ -35,15 +35,23 @@ protocol MicrophonePermissionServicing {
 
 struct MicrophonePermissionService: MicrophonePermissionServicing {
     func recordPermission() -> AVAudioSession.RecordPermission {
-        AVAudioSession.sharedInstance().recordPermission
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted:
+            return .granted
+        case .denied:
+            return .denied
+        case .undetermined:
+            return .undetermined
+        @unknown default:
+            return .denied
+        }
     }
 
     func requestPermission() async -> Bool {
         await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            AVAudioApplication.requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
         }
     }
 }
-

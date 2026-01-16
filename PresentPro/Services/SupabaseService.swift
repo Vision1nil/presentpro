@@ -12,7 +12,8 @@ actor SupabaseService: SupabaseServicing {
     private let client: SupabaseClient
 
     init(client: SupabaseClient = SupabaseClient(supabaseURL: AppConfig.supabaseURL,
-                                                 supabaseKey: AppConfig.supabaseKey)) {
+                                                 supabaseKey: AppConfig.supabaseKey,
+                                                 options: SupabaseClientOptions(auth: .init(emitLocalSessionAsInitialSession: true)))) {
         self.client = client
     }
 
@@ -21,7 +22,8 @@ actor SupabaseService: SupabaseServicing {
             Task {
                 for await change in client.auth.authStateChanges {
                     continuation.yield(SupabaseAuthStateChange(event: map(event: change.event),
-                                                               sessionPresent: change.session != nil))
+                                                               sessionPresent: change.session != nil,
+                                                               sessionIsExpired: change.session?.isExpired ?? false))
                 }
                 continuation.finish()
             }

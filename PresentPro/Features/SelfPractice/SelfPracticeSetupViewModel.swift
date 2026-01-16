@@ -32,18 +32,18 @@ final class SelfPracticeSetupViewModel: ObservableObject {
     private let speechPermissionService: SpeechPermissionServicing
     private let locale: Locale
 
-    init(cameraPermissionService: CameraPermissionServicing = CameraPermissionService(),
-         microphonePermissionService: MicrophonePermissionServicing = MicrophonePermissionService(),
-         speechPermissionService: SpeechPermissionServicing = SpeechPermissionService(),
-         locale: Locale = .current) {
-        self.cameraPermissionService = cameraPermissionService
-        self.microphonePermissionService = microphonePermissionService
-        self.speechPermissionService = speechPermissionService
-        self.locale = locale
+    init(cameraPermissionService: CameraPermissionServicing? = nil,
+         microphonePermissionService: MicrophonePermissionServicing? = nil,
+         speechPermissionService: SpeechPermissionServicing? = nil,
+         locale: Locale? = nil) {
+        self.cameraPermissionService = cameraPermissionService ?? CameraPermissionService()
+        self.microphonePermissionService = microphonePermissionService ?? MicrophonePermissionService()
+        self.speechPermissionService = speechPermissionService ?? SpeechPermissionService()
+        self.locale = locale ?? .current
 
-        cameraPermissionState = CameraPermissionState(status: cameraPermissionService.authorizationStatus())
-        microphonePermissionState = MicrophonePermissionState(permission: microphonePermissionService.recordPermission())
-        speechPermissionState = SpeechPermissionState(status: speechPermissionService.authorizationStatus())
+        cameraPermissionState = CameraPermissionState(status: self.cameraPermissionService.authorizationStatus())
+        microphonePermissionState = MicrophonePermissionState(permission: self.microphonePermissionService.recordPermission())
+        speechPermissionState = SpeechPermissionState(status: self.speechPermissionService.authorizationStatus())
         refreshSpeechSupport()
     }
 
