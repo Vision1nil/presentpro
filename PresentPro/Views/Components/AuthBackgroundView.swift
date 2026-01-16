@@ -10,6 +10,11 @@ import SwiftUI
 struct AuthBackgroundView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scanlineOffset: CGFloat = -0.6
+    let scanlineEnabled: Bool
+
+    init(scanlineEnabled: Bool = true) {
+        self.scanlineEnabled = scanlineEnabled
+    }
 
     var body: some View {
         ZStack {
@@ -33,7 +38,7 @@ struct AuthBackgroundView: View {
             .blendMode(.screen)
             .ignoresSafeArea()
 
-            if !reduceMotion {
+            if scanlineEnabled && !reduceMotion {
                 Rectangle()
                     .fill(
                         LinearGradient(colors: [
@@ -61,4 +66,3 @@ struct AuthBackgroundView: View {
 #Preview {
     AuthBackgroundView()
 }
-

@@ -9,11 +9,12 @@ import SwiftUI
 
 struct SignUpView: View {
     @StateObject private var viewModel = SignUpViewModel()
+    @StateObject private var keyboardState = KeyboardState()
     @EnvironmentObject private var session: AppSession
 
     var body: some View {
         ZStack {
-            AuthBackgroundView()
+            AuthBackgroundView(scanlineEnabled: !keyboardState.isVisible)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -109,12 +110,16 @@ struct SignUpView: View {
             }
         }
         .padding(18)
-        .background(.thinMaterial)
+        .background(cardBackgroundStyle)
         .clipShape(RoundedRectangle(cornerRadius: PresentProTheme.Metrics.cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: PresentProTheme.Metrics.cornerRadius, style: .continuous)
                 .stroke(Color.white.opacity(0.12), lineWidth: 1)
         )
+    }
+
+    private var cardBackgroundStyle: AnyShapeStyle {
+        keyboardState.isVisible ? AnyShapeStyle(PresentProTheme.Colors.fieldFill) : AnyShapeStyle(.thinMaterial)
     }
 
     private var passwordRequirements: some View {
