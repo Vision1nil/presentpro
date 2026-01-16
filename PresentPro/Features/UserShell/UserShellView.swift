@@ -15,26 +15,33 @@ struct UserShellView: View {
 
     @State private var isMenuOpen = false
     @State private var destination: UserDestination = .home
-    @State private var safeAreaTopInset: CGFloat = 0
+    @State private var prefersTopBarHidden = false
 
     var body: some View {
         ZStack(alignment: .leading) {
             UserShellBackgroundView()
 
-            SafeAreaInsetsReader { insets in
-                safeAreaTopInset = insets.top
-            }
-            .allowsHitTesting(false)
-
-            destinationView
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    TopBarView(title: destination.title,
-                               topInset: safeAreaTopInset,
-                               leadingAction: toggleMenu,
-                               trailingAction: {
-                                   destination = destination == .profile ? .home : .profile
-                               })
+            Group {
+                if prefersTopBarHidden {
+                    destinationView
+                } else {
+                    destinationView
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            TopBarView(title: destination.title,
+                                       leadingAction: toggleMenu,
+                                       trailingAction: {
+                                           destination = destination == .profile ? .home : .profile
+                                       })
+                        }
                 }
+            }
+            .userShellPrefersTopBarHidden(false)
+            .onPreferenceChange(UserShellTopBarHiddenPreferenceKey.self) { newValue in
+                prefersTopBarHidden = newValue
+                if newValue {
+                    setMenuOpen(false)
+                }
+            }
                 .offset(x: isMenuOpen ? menuWidth * 0.78 : 0)
                 .scaleEffect(isMenuOpen ? 0.965 : 1.0)
                 .overlay {
@@ -49,7 +56,6 @@ struct UserShellView: View {
                 .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86), value: isMenuOpen)
 
             SideMenuView(profile: profile,
-                         topInset: safeAreaTopInset,
                          destination: $destination,
                          isOpen: $isMenuOpen,
                          signOut: {
@@ -77,7 +83,11 @@ struct UserShellView: View {
         case .realtimePractice:
             UserPracticeView(mode: .realtime)
         case .selfPractice:
-            UserPracticeView(mode: .selfPractice)
+            SelfPracticeFlowView(onUseRealtimePractice: {
+                destination = .realtimePractice
+            }, onDone: {
+                destination = .home
+            })
         case .scenarioPractice:
             ScenarioPracticeView()
         case .improve:
@@ -98,7 +108,6 @@ struct UserShellView: View {
 
 private struct TopBarView: View {
     let title: String
-    let topInset: CGFloat
     let leadingAction: () -> Void
     let trailingAction: () -> Void
 
@@ -140,7 +149,7 @@ private struct TopBarView: View {
             .accessibilityLabel("Profile")
         }
         .padding(.horizontal, 18)
-        .padding(.top, topInset + 8)
+        .padding(.top, 8)
         .padding(.bottom, 12)
         .background(PresentProTheme.Colors.background.opacity(0.92).ignoresSafeArea(edges: .top))
         .overlay(
@@ -154,7 +163,6 @@ private struct TopBarView: View {
 
 private struct SideMenuView: View {
     let profile: UserProfile
-    let topInset: CGFloat
     @Binding var destination: UserDestination
     @Binding var isOpen: Bool
     let signOut: () -> Void
@@ -199,8 +207,8 @@ private struct SideMenuView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, topInset + 16)
-        .padding(.bottom, 18)
+        .safeAreaPadding(.top, 16)
+        .safeAreaPadding(.bottom, 18)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
             LinearGradient(colors: [

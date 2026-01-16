@@ -111,9 +111,46 @@ enum SessionMode: String, Codable, CaseIterable {
 }
 ```
 
+### TranscriptSession (Self Practice, v0)
+
+SwiftData model for locally-stored, on-device transcripts collected during **Self Practice** sessions.
+
+```swift
+import Foundation
+import SwiftData
+
+@Model
+final class TranscriptSession {
+    @Attribute(.unique) var id: UUID
+    var createdAt: Date
+    var subjectRaw: String
+    var prompt: String
+    var durationSeconds: Int
+    var fullText: String
+    var tokensData: Data // JSON-encoded [TranscriptToken]
+}
+```
+
+Notes:
+- Stored locally only (not uploaded to Supabase).
+- Retention is currently 7 days (old sessions pruned automatically).
+- Users can delete all transcripts from the Profile screen.
+
 ---
 
 ## Codable Structs (In-Memory)
+
+### TranscriptToken
+
+Word-level timing extracted from `SFSpeechTranscriptionSegment` for timestamped transcript display and future summaries.
+
+```swift
+struct TranscriptToken: Codable {
+    let timeOffsetSeconds: Double
+    let durationSeconds: Double
+    let text: String
+}
+```
 
 ### BodyPose
 

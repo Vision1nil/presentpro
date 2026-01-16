@@ -1,0 +1,393 @@
+//
+//  TranscriptReviewView.swift
+//  PresentPro
+//
+//  Created by Harshit Agrawal on 1/16/26.
+//
+
+import SwiftUI
+import UIKit
+
+struct TranscriptReviewView: View {
+    let record: TranscriptRecord
+    let onDone: () -> Void
+    let onPracticeAgain: () -> Void
+
+    @State private var showTimestamps = true
+    @State private var copiedToastVisible = false
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                metaCard
+                transcriptCard
+                actions
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+            .padding(.bottom, 28)
+        }
+        .overlay(alignment: .bottom) {
+            if copiedToastVisible {
+                ToastView(text: "Copied transcript")
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 18)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.18), value: copiedToastVisible)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Transcript")
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .foregroundStyle(PresentProTheme.Colors.textPrimary)
+
+            Text(record.subject.title)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(PresentProTheme.Colors.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var metaCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "timer")
+                    .foregroundStyle(PresentProTheme.Colors.accent)
+                Text("Duration")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                Spacer()
+                Text(timeString(record.durationSeconds))
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textSecondary)
+            }
+
+            if !record.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Prompt")
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                    Text(record.prompt)
+                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .background(PresentProTheme.Colors.background.opacity(0.35))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                )
+            }
+        }
+        .padding(16)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private var transcriptCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Text("What you said")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+
+                Spacer()
+
+                Toggle("Timestamps", isOn: $showTimestamps)
+                    .labelsHidden()
+                    .tint(PresentProTheme.Colors.accent2)
+
+                Button {
+                    copyTranscript()
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .background(PresentProTheme.Colors.background.opacity(0.35))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Copy transcript")
+            }
+
+            if showTimestamps {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(timestampedChunks) { chunk in
+                        TimestampedLineView(time: timeString(Int(chunk.startSeconds)),
+                                            text: chunk.text)
+                    }
+                }
+                .padding(12)
+                .background(PresentProTheme.Colors.background.opacity(0.35))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                )
+            } else {
+                Text(record.fullText.isEmpty ? "No transcript captured." : record.fullText)
+                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(PresentProTheme.Colors.background.opacity(0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                    )
+            }
+        }
+        .padding(16)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private var actions: some View {
+        HStack(spacing: 12) {
+            Button("Practice again") {
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                onPracticeAgain()
+            }
+            .buttonStyle(ReviewButtonStyle(kind: .secondary))
+
+            Button("Done") {
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                onDone()
+            }
+            .buttonStyle(ReviewButtonStyle(kind: .primary))
+        }
+    }
+
+    private func copyTranscript() {
+        let text = record.fullText.isEmpty ? timestampedChunks.map { "\($0.timeString)  \($0.text)" }.joined(separator: "\n") : record.fullText
+        UIPasteboard.general.string = text
+        copiedToastVisible = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            copiedToastVisible = false
+        }
+    }
+
+    private func timeString(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        let remainder = max(0, seconds) % 60
+        return String(format: "%d:%02d", minutes, remainder)
+    }
+
+    private var timestampedChunks: [TranscriptChunk] {
+        TranscriptChunkBuilder.chunks(from: record.tokens)
+    }
+}
+
+private struct TranscriptChunk: Identifiable, Equatable {
+    let id: UUID
+    let startSeconds: Double
+    let timeString: String
+    let text: String
+
+    init(startSeconds: Double, timeString: String, text: String) {
+        self.id = UUID()
+        self.startSeconds = startSeconds
+        self.timeString = timeString
+        self.text = text
+    }
+}
+
+private enum TranscriptChunkBuilder {
+    static func chunks(from tokens: [TranscriptToken]) -> [TranscriptChunk] {
+        guard !tokens.isEmpty else { return [] }
+
+        let sortedTokens = tokens.sorted { $0.timeOffsetSeconds < $1.timeOffsetSeconds }
+        var chunks: [TranscriptChunk] = []
+
+        var currentStart = sortedTokens[0].timeOffsetSeconds
+        var currentTokens: [String] = []
+        var previousEnd = sortedTokens[0].timeOffsetSeconds
+
+        func flush() {
+            let text = currentTokens.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return }
+            let timeString = timeStringForSeconds(Int(currentStart))
+            chunks.append(TranscriptChunk(startSeconds: currentStart, timeString: timeString, text: text))
+        }
+
+        for token in sortedTokens {
+            let gap = token.timeOffsetSeconds - previousEnd
+            let isNewChunk = gap > 1.25 || currentTokens.count >= 16
+
+            if isNewChunk, !currentTokens.isEmpty {
+                flush()
+                currentTokens = []
+                currentStart = token.timeOffsetSeconds
+            }
+
+            currentTokens.append(token.text)
+            previousEnd = token.timeOffsetSeconds + token.durationSeconds
+
+            if token.text.hasSuffix(".") || token.text.hasSuffix("?") || token.text.hasSuffix("!") {
+                flush()
+                currentTokens = []
+                currentStart = previousEnd
+            }
+        }
+
+        if !currentTokens.isEmpty {
+            flush()
+        }
+
+        return chunks
+    }
+
+    private static func timeStringForSeconds(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        let remainder = max(0, seconds) % 60
+        return String(format: "%d:%02d", minutes, remainder)
+    }
+}
+
+private struct TimestampedLineView: View {
+    let time: String
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(time)
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(PresentProTheme.Colors.accent2)
+                .frame(width: 54, alignment: .leading)
+
+            Text(text)
+                .font(.system(.subheadline, design: .rounded).weight(.medium))
+                .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(time)
+        .accessibilityValue(text)
+    }
+}
+
+private struct ReviewButtonStyle: ButtonStyle {
+    enum Kind {
+        case primary
+        case secondary
+    }
+
+    let kind: Kind
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.headline, design: .rounded).weight(.semibold))
+            .foregroundStyle(foregroundColor)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
+            .background(backgroundColor.opacity(configuration.isPressed ? 0.82 : 1))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(borderColor.opacity(configuration.isPressed ? 0.55 : 0.30), lineWidth: 1)
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+            .animation(.easeInOut(duration: 0.14), value: configuration.isPressed)
+    }
+
+    private var foregroundColor: Color {
+        switch kind {
+        case .primary:
+            return .white
+        case .secondary:
+            return PresentProTheme.Colors.textPrimary
+        }
+    }
+
+    private var backgroundColor: Color {
+        switch kind {
+        case .primary:
+            return PresentProTheme.Colors.accent
+        case .secondary:
+            return PresentProTheme.Colors.background.opacity(0.35)
+        }
+    }
+
+    private var borderColor: Color {
+        switch kind {
+        case .primary:
+            return PresentProTheme.Colors.accent2
+        case .secondary:
+            return PresentProTheme.Colors.textPrimary.opacity(0.14)
+        }
+    }
+}
+
+private struct ToastView: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(PresentProTheme.Colors.accent2)
+            Text(text)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(PresentProTheme.Colors.textPrimary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.25), radius: 14, y: 10)
+    }
+}
+
+#Preview {
+    let tokens = [
+        TranscriptToken(timeOffsetSeconds: 0.0, durationSeconds: 0.2, text: "Hello"),
+        TranscriptToken(timeOffsetSeconds: 0.25, durationSeconds: 0.2, text: "everyone,"),
+        TranscriptToken(timeOffsetSeconds: 1.4, durationSeconds: 0.2, text: "today"),
+        TranscriptToken(timeOffsetSeconds: 1.7, durationSeconds: 0.2, text: "I’ll"),
+        TranscriptToken(timeOffsetSeconds: 2.0, durationSeconds: 0.2, text: "explain"),
+        TranscriptToken(timeOffsetSeconds: 2.4, durationSeconds: 0.2, text: "my"),
+        TranscriptToken(timeOffsetSeconds: 2.6, durationSeconds: 0.2, text: "idea."),
+        TranscriptToken(timeOffsetSeconds: 6.2, durationSeconds: 0.2, text: "First,"),
+        TranscriptToken(timeOffsetSeconds: 6.6, durationSeconds: 0.2, text: "the"),
+        TranscriptToken(timeOffsetSeconds: 6.8, durationSeconds: 0.2, text: "problem."),
+    ]
+
+    let record = TranscriptRecord(subject: .deca,
+                                  prompt: "Explain your solution in 30 seconds.",
+                                  durationSeconds: 5 * 60,
+                                  fullText: "Hello everyone, today I’ll explain my idea. First, the problem.",
+                                  tokens: tokens)
+
+    ZStack {
+        UserShellBackgroundView()
+        TranscriptReviewView(record: record, onDone: {}, onPracticeAgain: {})
+    }
+}
+
