@@ -421,7 +421,7 @@
 				DEVELOPMENT_TEAM = NH9YK4A9M4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = PresentPro/PresentPro-Info.plist;
+				INFOPLIST_FILE = "PresentPro/PresentPro-Info.plist";
 				INFOPLIST_KEY_NSCameraUsageDescription = "PresentPro needs camera access to analyze your presentation body language and gestures.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PresentPro needs microphone access to analyze your speech patterns and detect filler words.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "PresentPro uses speech recognition to transcribe your practice sessions and provide feedback.";
@@ -456,7 +456,7 @@
 				DEVELOPMENT_TEAM = NH9YK4A9M4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = PresentPro/PresentPro-Info.plist;
+				INFOPLIST_FILE = "PresentPro/PresentPro-Info.plist";
 				INFOPLIST_KEY_NSCameraUsageDescription = "PresentPro needs camera access to analyze your presentation body language and gestures.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "PresentPro needs microphone access to analyze your speech patterns and detect filler words.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "PresentPro uses speech recognition to transcribe your practice sessions and provide feedback.";
