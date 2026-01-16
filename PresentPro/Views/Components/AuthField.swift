@@ -13,20 +13,26 @@ struct AuthField: View {
     let textContentType: UITextContentType?
     let keyboardType: UIKeyboardType
     let isSecure: Bool
+    let showsSecureToggle: Bool
     @Binding var text: String
+    @Binding var secureTextVisible: Bool
 
     init(title: String,
          systemImage: String,
          textContentType: UITextContentType? = nil,
          keyboardType: UIKeyboardType = .default,
          isSecure: Bool = false,
+         showsSecureToggle: Bool = false,
+         secureTextVisible: Binding<Bool> = .constant(false),
          text: Binding<String>) {
         self.title = title
         self.systemImage = systemImage
         self.textContentType = textContentType
         self.keyboardType = keyboardType
         self.isSecure = isSecure
+        self.showsSecureToggle = showsSecureToggle
         _text = text
+        _secureTextVisible = secureTextVisible
     }
 
     var body: some View {
@@ -40,18 +46,26 @@ struct AuthField: View {
                     .foregroundStyle(PresentProTheme.Colors.textSecondary)
                     .frame(width: 18)
 
-                Group {
-                    if isSecure {
-                        SecureField("", text: $text)
-                    } else {
-                        TextField("", text: $text)
+                AuthTextField(text: $text,
+                              isSecure: isSecure && !secureTextVisible,
+                              textContentType: textContentType,
+                              keyboardType: keyboardType)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+
+                if isSecure && showsSecureToggle {
+                    Button {
+                        secureTextVisible.toggle()
+                    } label: {
+                        Image(systemName: secureTextVisible ? "eye.slash" : "eye")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                            .frame(width: 34, height: 34)
+                            .background(PresentProTheme.Colors.background.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(secureTextVisible ? "Hide password" : "Show password")
                 }
-                .textContentType(textContentType)
-                .keyboardType(keyboardType)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .foregroundStyle(PresentProTheme.Colors.textPrimary)
             }
             .padding(.horizontal, 14)
             .frame(height: PresentProTheme.Metrics.fieldHeight)
@@ -81,4 +95,3 @@ struct AuthField: View {
     .padding()
     .background(AuthBackgroundView())
 }
-

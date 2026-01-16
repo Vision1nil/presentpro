@@ -11,6 +11,7 @@ struct SignInView: View {
     @StateObject private var viewModel = SignInViewModel()
     @StateObject private var keyboardState = KeyboardState()
     @EnvironmentObject private var session: AppSession
+    @State private var isPasswordVisible = false
 
     var body: some View {
         ZStack {
@@ -55,6 +56,8 @@ struct SignInView: View {
                       systemImage: "lock",
                       textContentType: .password,
                       isSecure: true,
+                      showsSecureToggle: true,
+                      secureTextVisible: $isPasswordVisible,
                       text: $viewModel.password)
 
             if let error = viewModel.errorMessage {

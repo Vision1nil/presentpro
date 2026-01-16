@@ -25,14 +25,14 @@ struct AuthBackgroundView: View {
             .ignoresSafeArea()
 
             RadialGradient(colors: [
-                PresentProTheme.Colors.accent.opacity(0.35),
+                PresentProTheme.Colors.accent.opacity(0.40),
                 .clear
             ], center: .topTrailing, startRadius: 0, endRadius: 380)
             .blendMode(.screen)
             .ignoresSafeArea()
 
             RadialGradient(colors: [
-                PresentProTheme.Colors.accent2.opacity(0.25),
+                PresentProTheme.Colors.accent2.opacity(0.22),
                 .clear
             ], center: .bottomLeading, startRadius: 0, endRadius: 420)
             .blendMode(.screen)

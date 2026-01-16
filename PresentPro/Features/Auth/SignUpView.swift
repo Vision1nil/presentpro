@@ -11,6 +11,7 @@ struct SignUpView: View {
     @StateObject private var viewModel = SignUpViewModel()
     @StateObject private var keyboardState = KeyboardState()
     @EnvironmentObject private var session: AppSession
+    @State private var visiblePasswordField: VisiblePasswordField?
 
     var body: some View {
         ZStack {
@@ -88,6 +89,8 @@ struct SignUpView: View {
                       systemImage: "lock",
                       textContentType: .newPassword,
                       isSecure: true,
+                      showsSecureToggle: true,
+                      secureTextVisible: passwordVisible,
                       text: $viewModel.password)
 
             passwordRequirements
@@ -96,6 +99,8 @@ struct SignUpView: View {
                       systemImage: "lock.rotation",
                       textContentType: .newPassword,
                       isSecure: true,
+                      showsSecureToggle: true,
+                      secureTextVisible: confirmPasswordVisible,
                       text: $viewModel.confirmPassword)
 
             if let error = viewModel.errorMessage {
@@ -120,6 +125,33 @@ struct SignUpView: View {
 
     private var cardBackgroundStyle: AnyShapeStyle {
         keyboardState.isVisible ? AnyShapeStyle(PresentProTheme.Colors.fieldFill) : AnyShapeStyle(.thinMaterial)
+    }
+
+    private enum VisiblePasswordField {
+        case password
+        case confirmPassword
+    }
+
+    private var passwordVisible: Binding<Bool> {
+        Binding(get: { visiblePasswordField == .password },
+                set: { newValue in
+                    if newValue {
+                        visiblePasswordField = .password
+                    } else if visiblePasswordField == .password {
+                        visiblePasswordField = nil
+                    }
+                })
+    }
+
+    private var confirmPasswordVisible: Binding<Bool> {
+        Binding(get: { visiblePasswordField == .confirmPassword },
+                set: { newValue in
+                    if newValue {
+                        visiblePasswordField = .confirmPassword
+                    } else if visiblePasswordField == .confirmPassword {
+                        visiblePasswordField = nil
+                    }
+                })
     }
 
     private var passwordRequirements: some View {

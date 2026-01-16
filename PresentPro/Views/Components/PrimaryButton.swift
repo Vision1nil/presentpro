@@ -30,7 +30,7 @@ struct PrimaryButton: View {
                     )
 
                 RoundedRectangle(cornerRadius: PresentProTheme.Metrics.cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1)
 
                 HStack(spacing: 10) {
                     if isLoading {
@@ -59,4 +59,3 @@ struct PrimaryButton: View {
     .padding()
     .background(AuthBackgroundView())
 }
-

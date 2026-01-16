@@ -81,7 +81,7 @@ private struct MainFlowView: View {
                 if profile.role == .admin {
                     AdminHomeView()
                 } else {
-                    UserHomeView(profile: profile)
+                    UserShellView(profile: profile)
                 }
             }
             .toolbar {
