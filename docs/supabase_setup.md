@@ -1,11 +1,12 @@
 # Supabase Setup (v0 Auth)
 
-This project uses Supabase for **email/password** auth and **Sign in with Apple** (native).
+This project uses Supabase for **email/password** auth (v0). Apple sign-in can be added later.
 
 ## 1) Fill local config
 
 - Copy `.env.example` → `.env` and fill values.
 - Copy `PresentPro/Config/Secrets.xcconfig.example` → `PresentPro/Config/Secrets.xcconfig` and fill values (Xcode reads this; the app does **not** read `.env` at runtime).
+  - In `.xcconfig`, `//` starts a comment, so don’t write `https://...` literally. Use `https:$(PP_SLASH)$(PP_SLASH)...` as shown in the example file.
 
 ### Where to get Supabase values
 
@@ -21,7 +22,7 @@ In Supabase Dashboard:
 
 Other values:
 - `Settings -> Database` → reset/view **database password** → `SUPABASE_DB_PASSWORD` (used for CLI tooling).
-- Supabase account settings (not project): create a **Personal Access Token** → `SUPABASE_ACCESS_TOKEN`.
+- Supabase account settings (not project): create a **Personal Access Token** → `SUPABASE_ACCESS_TOKEN` (optional; you can also just run `supabase login`).
 
 ## 2) Enable email/password auth
 
@@ -30,7 +31,7 @@ Supabase Dashboard:
   - Enable **Email** provider.
   - Decide on email confirmations (on/off) for v0.
 
-## 3) Enable Sign in with Apple
+## 3) Enable Sign in with Apple (later)
 
 ### Apple Developer (one-time)
 - Ensure your app bundle id matches `PresentPro` (`com.example.PresentPro`).

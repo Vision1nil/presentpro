@@ -23,3 +23,4 @@ Pods/
 *token*
 *key*
 PresentPro/Config/Secrets.xcconfig
+!PresentPro/Config/Secrets.xcconfig.example

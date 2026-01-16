@@ -9,10 +9,11 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        HomeView()
+        RootView()
     }
 }
 
 #Preview {
     ContentView()
+        .environmentObject(AppSession(supabaseService: AuthSupabaseServicePreview()))
 }
