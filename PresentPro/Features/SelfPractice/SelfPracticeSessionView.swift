@@ -47,6 +47,11 @@ struct SelfPracticeSessionView: View {
                     .transition(.opacity.combined(with: .scale))
             }
 
+            if viewModel.phase == .finalizing {
+                FinalizingOverlayView()
+                    .transition(.opacity)
+            }
+
             VStack(spacing: 12) {
                 Spacer()
 
@@ -75,6 +80,7 @@ struct SelfPracticeSessionView: View {
                     }
                 }
                 .buttonStyle(SessionStopButtonStyle())
+                .disabled(viewModel.phase == .finalizing || viewModel.phase == .finished)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 18)
             }
@@ -249,6 +255,35 @@ private struct CountdownOverlayView: View {
         )
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+}
+
+private struct FinalizingOverlayView: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            ProgressView()
+                .tint(.white)
+                .scaleEffect(1.2)
+
+            Text("Finalizing transcript…")
+                .font(.system(.headline, design: .rounded).weight(.semibold))
+                .foregroundStyle(.white)
+
+            Text("This can take a few seconds.")
+                .font(.system(.subheadline, design: .rounded).weight(.medium))
+                .foregroundStyle(.white.opacity(0.78))
+        }
+        .padding(20)
+        .background(Color.black.opacity(0.55))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Finalizing transcript")
     }
 }
 

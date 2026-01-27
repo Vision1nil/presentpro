@@ -70,6 +70,49 @@ actor SupabaseService: SupabaseServicing {
         return record.toUserProfile()
     }
 
+    func recordPracticeSession(mode: PracticeSessionMode,
+                               durationSeconds: Int,
+                               subject: PracticeSubject,
+                               stats: PracticeSpeechStats) async throws {
+        guard let userId = client.auth.currentUser?.id else {
+            throw SupabaseServiceError.userSessionMissing
+        }
+
+        let payload = PracticeSessionInsert(userId: userId,
+                                            mode: mode.rawValue,
+                                            durationSeconds: max(0, durationSeconds),
+                                            subject: subject.rawValue,
+                                            wordCount: stats.wordCount,
+                                            fillerWordCount: stats.fillerWordCount,
+                                            fillerEvents: stats.fillerEvents,
+                                            weakLanguageCount: stats.weakLanguageCount,
+                                            weakLanguageEvents: stats.weakLanguageEvents,
+                                            averageWPM: stats.averageWPM,
+                                            wpmSeries: stats.wpmSeries)
+
+        try await client
+            .from("practice_sessions")
+            .insert(payload)
+            .execute()
+    }
+
+    func fetchTotalPracticeSeconds() async throws -> Int {
+        guard let userId = client.auth.currentUser?.id else {
+            throw SupabaseServiceError.userSessionMissing
+        }
+
+        let rows: [PracticeDurationRow] = try await client
+            .from("practice_sessions")
+            .select("duration_seconds")
+            .eq("user_id", value: userId)
+            .execute()
+            .value
+
+        return rows.reduce(0) { partial, row in
+            partial + max(0, row.durationSeconds)
+        }
+    }
+
     private func map(event: AuthChangeEvent) -> SupabaseAuthChangeEvent {
         switch event {
         case .initialSession:
@@ -85,5 +128,41 @@ actor SupabaseService: SupabaseServicing {
         default:
             return .userUpdated
         }
+    }
+}
+
+private struct PracticeSessionInsert: Encodable {
+    let userId: UUID
+    let mode: String
+    let durationSeconds: Int
+    let subject: String
+    let wordCount: Int
+    let fillerWordCount: Int
+    let fillerEvents: [SpeechLocationEvent]
+    let weakLanguageCount: Int
+    let weakLanguageEvents: [SpeechLocationEvent]
+    let averageWPM: Double
+    let wpmSeries: [WPMBucket]
+
+    enum CodingKeys: String, CodingKey {
+        case userId = "user_id"
+        case mode
+        case durationSeconds = "duration_seconds"
+        case subject
+        case wordCount = "word_count"
+        case fillerWordCount = "filler_word_count"
+        case fillerEvents = "filler_events"
+        case weakLanguageCount = "weak_language_count"
+        case weakLanguageEvents = "weak_language_events"
+        case averageWPM = "avg_wpm"
+        case wpmSeries = "wpm_series"
+    }
+}
+
+private struct PracticeDurationRow: Decodable {
+    let durationSeconds: Int
+
+    enum CodingKeys: String, CodingKey {
+        case durationSeconds = "duration_seconds"
     }
 }

@@ -28,32 +28,32 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-			6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = PresentPro/Config/PresentPro.xcconfig; sourceTree = "<group>"; };
-			EECAF8A32F0611C20042233E /* PresentPro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PresentPro.app; sourceTree = BUILT_PRODUCTS_DIR; };
-			EECAF8B22F0611C30042233E /* PresentProTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-			EECAF8BC2F0611C30042233E /* PresentProUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6050E2D06041408D9F6FAC8B /* PresentPro/Config/PresentPro.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = PresentPro/Config/PresentPro.xcconfig; sourceTree = "<group>"; };
+		EECAF8A32F0611C20042233E /* PresentPro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PresentPro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EECAF8B22F0611C30042233E /* PresentProTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EECAF8BC2F0611C30042233E /* PresentProUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentProUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-			EE7B1C2B2F18A00000ABCD12 /* Exceptions for "PresentPro" folder in "PresentPro" target */ = {
-				isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-				membershipExceptions = (
-					PresentPro-Info.plist,
-				);
-				target = EECAF8A22F0611C20042233E /* PresentPro */;
-			};
+		EE7B1C2B2F18A00000ABCD12 /* Exceptions for "PresentPro" folder in "PresentPro" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"PresentPro-Info.plist",
+			);
+			target = EECAF8A22F0611C20042233E /* PresentPro */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-			EECAF8A52F0611C20042233E /* PresentPro */ = {
-				isa = PBXFileSystemSynchronizedRootGroup;
-				exceptions = (
-					EE7B1C2B2F18A00000ABCD12 /* Exceptions for "PresentPro" folder in "PresentPro" target */,
-				);
-				path = PresentPro;
-				sourceTree = "<group>";
-			};
-			EECAF8B52F0611C30042233E /* PresentProTests */ = {
+		EECAF8A52F0611C20042233E /* PresentPro */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				EE7B1C2B2F18A00000ABCD12 /* Exceptions for "PresentPro" folder in "PresentPro" target */,
+			);
+			path = PresentPro;
+			sourceTree = "<group>";
+		};
+		EECAF8B52F0611C30042233E /* PresentProTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PresentProTests;
 			sourceTree = "<group>";

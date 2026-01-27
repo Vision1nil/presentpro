@@ -23,4 +23,11 @@ struct AuthSupabaseServicePreview: SupabaseServicing {
     func fetchCurrentUserProfile() async throws -> UserProfile {
         UserProfile(id: UUID(), email: "test@example.com", firstName: "Harshit", lastName: "Agrawal", dateOfBirth: nil, role: .admin)
     }
+
+    func recordPracticeSession(mode: PracticeSessionMode,
+                               durationSeconds: Int,
+                               subject: PracticeSubject,
+                               stats: PracticeSpeechStats) async throws {}
+
+    func fetchTotalPracticeSeconds() async throws -> Int { 42 * 60 }
 }

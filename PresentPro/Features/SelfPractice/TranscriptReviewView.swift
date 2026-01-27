@@ -24,7 +24,6 @@ struct TranscriptReviewView: View {
         self.onPracticeAgain = onPracticeAgain
     }
 
-    @State private var showTimestamps = true
     @State private var copiedToastVisible = false
 
     var body: some View {
@@ -114,10 +113,6 @@ struct TranscriptReviewView: View {
 
                 Spacer()
 
-                Toggle("Timestamps", isOn: $showTimestamps)
-                    .labelsHidden()
-                    .tint(PresentProTheme.Colors.accent2)
-
                 Button {
                     copyTranscript()
                 } label: {
@@ -136,7 +131,7 @@ struct TranscriptReviewView: View {
                 .accessibilityLabel("Copy transcript")
             }
 
-            if showTimestamps {
+            if !timestampedChunks.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(timestampedChunks) { chunk in
                         TimestampedLineView(time: timeString(Int(chunk.startSeconds)),
@@ -207,7 +202,7 @@ struct TranscriptReviewView: View {
     }
 
     private var timestampedChunks: [TranscriptChunk] {
-        TranscriptChunkBuilder.chunks(from: record.tokens)
+        TranscriptChunkBuilder.chunks(from: record)
     }
 }
 
@@ -226,40 +221,68 @@ private struct TranscriptChunk: Identifiable, Equatable {
 }
 
 private enum TranscriptChunkBuilder {
-    static func chunks(from tokens: [TranscriptToken]) -> [TranscriptChunk] {
+    static func chunks(from record: TranscriptRecord) -> [TranscriptChunk] {
+        let tokens = normalizedTokens(from: record)
         guard !tokens.isEmpty else { return [] }
 
         let sortedTokens = tokens.sorted { $0.timeOffsetSeconds < $1.timeOffsetSeconds }
         var chunks: [TranscriptChunk] = []
 
-        var currentStart = sortedTokens[0].timeOffsetSeconds
+        let maxChunkSpanSeconds: Double = 8.0
+        let maxChunkWords = 26
+        let pauseGapSeconds: Double = 1.25
+
+        var currentStart: Double?
         var currentTokens: [String] = []
-        var previousEnd = sortedTokens[0].timeOffsetSeconds
+        var currentWordCount = 0
+        var previousEnd: Double?
 
         func flush() {
             let text = currentTokens.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return }
-            let timeString = timeStringForSeconds(Int(currentStart))
-            chunks.append(TranscriptChunk(startSeconds: currentStart, timeString: timeString, text: text))
+            let start = currentStart ?? 0
+            let timeString = timeStringForSeconds(Int(start))
+            chunks.append(TranscriptChunk(startSeconds: start, timeString: timeString, text: text))
         }
 
         for token in sortedTokens {
-            let gap = token.timeOffsetSeconds - previousEnd
-            let isNewChunk = gap > 1.25 || currentTokens.count >= 16
+            let tokenStart = token.timeOffsetSeconds
+            let tokenEnd = token.timeOffsetSeconds + token.durationSeconds
+            let gap = previousEnd.map { tokenStart - $0 } ?? 0
 
-            if isNewChunk, !currentTokens.isEmpty {
+            let startedAt = currentStart ?? tokenStart
+            let span = tokenStart - startedAt
+
+            let shouldBreak = !currentTokens.isEmpty && (
+                gap > pauseGapSeconds ||
+                span >= maxChunkSpanSeconds ||
+                currentWordCount >= maxChunkWords
+            )
+
+            if shouldBreak {
                 flush()
                 currentTokens = []
-                currentStart = token.timeOffsetSeconds
+                currentStart = nil
+                currentWordCount = 0
+            }
+
+            if currentStart == nil {
+                currentStart = tokenStart
             }
 
             currentTokens.append(token.text)
-            previousEnd = token.timeOffsetSeconds + token.durationSeconds
+            currentWordCount += max(1, token.text.split(whereSeparator: { $0.isWhitespace }).count)
+            if let prev = previousEnd {
+                previousEnd = max(prev, tokenEnd)
+            } else {
+                previousEnd = tokenEnd
+            }
 
             if token.text.hasSuffix(".") || token.text.hasSuffix("?") || token.text.hasSuffix("!") {
                 flush()
                 currentTokens = []
-                currentStart = previousEnd
+                currentStart = nil
+                currentWordCount = 0
             }
         }
 
@@ -268,6 +291,46 @@ private enum TranscriptChunkBuilder {
         }
 
         return chunks
+    }
+
+    private static func normalizedTokens(from record: TranscriptRecord) -> [TranscriptToken] {
+        guard !record.tokens.isEmpty else { return [] }
+
+        let fullTextWords = record.fullText.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        if !fullTextWords.isEmpty {
+            let tokenWordCount = record.tokens.lazy.reduce(0) { partial, token in
+                partial + max(1, token.text.split(whereSeparator: { $0.isWhitespace }).count)
+            }
+            if tokenWordCount < Int(Double(fullTextWords.count) * 0.65) {
+                return fallbackTokens(from: fullTextWords, durationSeconds: record.durationSeconds)
+            }
+        }
+
+        let maxOffset = record.tokens.map(\.timeOffsetSeconds).max() ?? 0
+        if maxOffset > 0.01 {
+            return record.tokens
+        }
+
+        guard !fullTextWords.isEmpty else {
+            return record.tokens
+        }
+
+        return fallbackTokens(from: fullTextWords, durationSeconds: record.durationSeconds)
+    }
+
+    private static func fallbackTokens(from words: [String], durationSeconds: Int) -> [TranscriptToken] {
+        guard !words.isEmpty else { return [] }
+
+        let wordsPerSecond = 2.4
+        let estimatedSpeechSeconds = Double(words.count) / wordsPerSecond
+        let effectiveSeconds = max(0.8, min(Double(durationSeconds), estimatedSpeechSeconds))
+        let perWord = max(0.12, effectiveSeconds / Double(words.count))
+
+        return words.enumerated().map { index, word in
+            TranscriptToken(timeOffsetSeconds: Double(index) * perWord,
+                            durationSeconds: perWord,
+                            text: word)
+        }
     }
 
     private static func timeStringForSeconds(_ seconds: Int) -> String {

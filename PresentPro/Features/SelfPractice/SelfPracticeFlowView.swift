@@ -18,6 +18,7 @@ struct SelfPracticeFlowView: View {
     let onUseRealtimePractice: () -> Void
     let onDone: () -> Void
 
+    @EnvironmentObject private var session: AppSession
     @Environment(\.modelContext) private var modelContext
     @State private var step: Step = .setup
     @State private var saveErrorMessage: String?
@@ -81,6 +82,13 @@ struct SelfPracticeFlowView: View {
             let store = TranscriptStore(modelContext: modelContext)
             try store.save(record: record)
             saveErrorMessage = nil
+            let stats = SpeechStatsAnalyzer.analyze(record: record)
+            Task {
+                await session.recordPracticeSession(mode: .selfPractice,
+                                                    durationSeconds: record.durationSeconds,
+                                                    subject: record.subject,
+                                                    stats: stats)
+            }
         } catch {
             saveErrorMessage = error.localizedDescription
         }
@@ -93,5 +101,5 @@ struct SelfPracticeFlowView: View {
         SelfPracticeFlowView(onUseRealtimePractice: {}, onDone: {})
     }
     .modelContainer(for: [Item.self, TranscriptSession.self], inMemory: true)
+    .environmentObject(AppSession(supabaseService: AuthSupabaseServicePreview()))
 }
-

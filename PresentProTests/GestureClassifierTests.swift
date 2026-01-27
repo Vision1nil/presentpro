@@ -6,6 +6,7 @@
 //
 
 import CoreGraphics
+import Foundation
 import Testing
 @testable import PresentPro
 
@@ -64,9 +65,14 @@ struct GestureClassifierTests {
     }
 
     @Test func fingerCountPrefersCountWhenFingersExtended() {
-        let classifier = GestureClassifier()
+        var now = Date()
+        let classifier = GestureClassifier(nowProvider: { now })
         let leftHand = makeHandPose(isThumbExtended: true, extendedFingers: [.index, .middle, .ring, .little])
 
+        classifier.analyze(body: nil, leftHand: leftHand, rightHand: nil)
+        #expect(!classifier.currentGestures.contains(.fingers5))
+
+        now.addTimeInterval(1.1)
         classifier.analyze(body: nil, leftHand: leftHand, rightHand: nil)
         #expect(classifier.currentGestures.contains(.fingers5))
         #expect(!classifier.currentGestures.contains(.thumbsUp))

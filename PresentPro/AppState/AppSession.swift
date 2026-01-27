@@ -12,6 +12,7 @@ import Foundation
 final class AppSession: ObservableObject {
     private let supabaseService: SupabaseServicing
     private var authTask: Task<Void, Never>?
+    private var profileLoadTask: Task<Void, Never>?
 
     enum State: Equatable {
         case loading
@@ -20,7 +21,8 @@ final class AppSession: ObservableObject {
         case profileError(message: String)
     }
 
-    @Published private(set) var state: State = .loading
+    @Published private(set) var state: State = .signedOut
+    @Published private(set) var practiceTotalSeconds: Int?
 
     init(supabaseService: SupabaseServicing? = nil) {
         self.supabaseService = supabaseService ?? SupabaseService()
@@ -53,11 +55,42 @@ final class AppSession: ObservableObject {
 
     func updateStateForSignedOut() {
         state = .signedOut
+        practiceTotalSeconds = nil
     }
 
     func retryProfileLoad() {
-        authTask?.cancel()
-        listenForAuthChanges()
+        profileLoadTask?.cancel()
+        state = .loading
+        profileLoadTask = Task { [weak self] in
+            await self?.loadProfile()
+        }
+    }
+
+    func recordPracticeSession(mode: PracticeSessionMode,
+                               durationSeconds: Int,
+                               subject: PracticeSubject,
+                               stats: PracticeSpeechStats) async {
+        do {
+            try await supabaseService.recordPracticeSession(mode: mode,
+                                                           durationSeconds: durationSeconds,
+                                                           subject: subject,
+                                                           stats: stats)
+            if let practiceTotalSeconds {
+                self.practiceTotalSeconds = practiceTotalSeconds + max(0, durationSeconds)
+            } else {
+                self.practiceTotalSeconds = max(0, durationSeconds)
+            }
+        } catch {
+            print("PresentPro: Failed to record practice session: \(error)")
+        }
+    }
+
+    func refreshPracticeTotalSeconds() async {
+        do {
+            practiceTotalSeconds = try await supabaseService.fetchTotalPracticeSeconds()
+        } catch {
+            print("PresentPro: Failed to fetch practice total seconds: \(error)")
+        }
     }
 
     private func listenForAuthChanges() {
@@ -77,14 +110,20 @@ final class AppSession: ObservableObject {
                                   sessionIsExpired: Bool) async {
         if sessionPresent, sessionIsExpired {
             state = .signedOut
+            practiceTotalSeconds = nil
             return
         }
 
         switch (event, sessionPresent) {
         case (_, false), (.signedOut, _):
             state = .signedOut
+            practiceTotalSeconds = nil
         case (.initialSession, true), (.signedIn, true), (.tokenRefreshed, true), (.userUpdated, true):
-            await loadProfile()
+            state = .loading
+            profileLoadTask?.cancel()
+            profileLoadTask = Task { [weak self] in
+                await self?.loadProfile()
+            }
         default:
             break
         }
@@ -92,10 +131,18 @@ final class AppSession: ObservableObject {
 
     private func loadProfile() async {
         do {
-            let profile = try await supabaseService.fetchCurrentUserProfile()
+            let service = supabaseService
+            let profile = try await withTimeout(seconds: 12) {
+                try await service.fetchCurrentUserProfile()
+            }
             state = .signedIn(profile: profile)
+            Task { [weak self] in
+                await self?.refreshPracticeTotalSeconds()
+            }
+        } catch TimeoutError.timedOut {
+            state = .profileError(message: "We couldn't load your profile in time. Check your internet connection, then try again.")
         } catch {
-            state = .profileError(message: "We couldn't load your profile. Please make sure the Supabase `profiles` table + trigger migration has been applied, then try again.")
+            state = .profileError(message: "We couldn't load your profile. Please make sure the Supabase `profiles` table + trigger migration has been applied, then try again.\n\nDetails: \(error.localizedDescription)")
         }
     }
 }

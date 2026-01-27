@@ -11,6 +11,7 @@ import Foundation
 protocol SpeechTranscribing: AnyObject {
     func start() throws
     func stop()
+    func finalize() async -> SpeechTranscriptionUpdate
     func reset()
 
     var onUpdate: ((SpeechTranscriptionUpdate) -> Void)? { get set }

@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import Foundation
 import Speech
 
 @MainActor
@@ -13,6 +14,8 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     enum ServiceError: LocalizedError {
         case recognizerUnavailable
         case onDeviceNotSupported
+        case microphoneUnavailable
+        case invalidAudioFormat
 
         var errorDescription: String? {
             switch self {
@@ -20,6 +23,10 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
                 return "Speech recognition isn’t available right now."
             case .onDeviceNotSupported:
                 return "On-device speech recognition isn’t available for this language."
+            case .microphoneUnavailable:
+                return "Microphone input isn’t available right now."
+            case .invalidAudioFormat:
+                return "Couldn’t start audio capture for transcription."
             }
         }
     }
@@ -35,6 +42,11 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     private var recognitionTask: SFSpeechRecognitionTask?
     private var lastUpdateAt: CFAbsoluteTime = 0
     private var latestUpdate = SpeechTranscriptionUpdate()
+    private var accumulatedTokens: [TranscriptToken] = []
+    private var accumulatedFullText: String = ""
+    private var startedUptime: TimeInterval?
+    private var finalizeContinuation: CheckedContinuation<SpeechTranscriptionUpdate, Never>?
+    private var isFinalizing = false
 
     init(audioSession: AVAudioSession = .sharedInstance(), locale: Locale = .current) {
         self.audioSession = audioSession
@@ -44,6 +56,8 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
 
     func reset() {
         latestUpdate = SpeechTranscriptionUpdate()
+        accumulatedTokens = []
+        accumulatedFullText = ""
     }
 
     func start() throws {
@@ -68,49 +82,57 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
 
         try configureAudioSession()
 
+        guard audioSession.isInputAvailable else {
+            throw ServiceError.microphoneUnavailable
+        }
+
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = true
+        request.taskHint = .dictation
+        if #available(iOS 16.0, *) {
+            request.addsPunctuation = true
+        }
         self.request = request
 
         let inputNode = audioEngine.inputNode
-        let recordingFormat = inputNode.outputFormat(forBus: 0)
+        let recordingFormat = try makeTapFormat(for: inputNode)
         inputNode.removeTap(onBus: 0)
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: 2048, format: recordingFormat) { [weak self] buffer, _ in
             self?.request?.append(buffer)
         }
 
         audioEngine.prepare()
         try audioEngine.start()
+        startedUptime = ProcessInfo.processInfo.systemUptime
 
         recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
-            if let result {
-                let tokens = result.bestTranscription.segments.map { segment in
-                    TranscriptToken(timeOffsetSeconds: segment.timestamp,
-                                   durationSeconds: segment.duration,
-                                   text: segment.substring)
-                }
 
-                self.latestUpdate = SpeechTranscriptionUpdate(fullText: result.bestTranscription.formattedString,
-                                                              tokens: tokens,
-                                                              isFinal: result.isFinal,
-                                                              errorMessage: nil)
-                self.emitThrottledUpdate(isFinal: result.isFinal)
+            if let result {
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.handleRecognitionResult(result)
+                }
             }
 
             if let error {
-                self.latestUpdate = SpeechTranscriptionUpdate(fullText: self.latestUpdate.fullText,
-                                                              tokens: self.latestUpdate.tokens,
-                                                              isFinal: true,
-                                                              errorMessage: error.localizedDescription)
-                self.onUpdate?(self.latestUpdate)
-                self.stop()
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.latestUpdate = SpeechTranscriptionUpdate(fullText: self.latestUpdate.fullText,
+                                                                  tokens: self.latestUpdate.tokens,
+                                                                  isFinal: true,
+                                                                  errorMessage: error.localizedDescription)
+                    self.onUpdate?(self.latestUpdate)
+                    self.completeFinalizationIfNeeded()
+                    self.stop()
+                }
             }
         }
     }
 
     func stop() {
+        completeFinalizationIfNeeded()
         if audioEngine.isRunning {
             audioEngine.stop()
         }
@@ -120,13 +142,233 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
         recognitionTask?.cancel()
         recognitionTask = nil
         request = nil
+        startedUptime = nil
+        isFinalizing = false
+    }
+
+    func finalize() async -> SpeechTranscriptionUpdate {
+        guard request != nil || recognitionTask != nil || audioEngine.isRunning else {
+            return latestUpdate
+        }
+
+        if isFinalizing, finalizeContinuation != nil {
+            let update = await waitForFinalization()
+            stop()
+            return update
+        }
+
+        isFinalizing = true
+
+        if audioEngine.isRunning {
+            audioEngine.stop()
+        }
+        audioEngine.inputNode.removeTap(onBus: 0)
+        request?.endAudio()
+        recognitionTask?.finish()
+
+        let update = await waitForFinalization()
+        stop()
+        return update
     }
 
     private func configureAudioSession() throws {
         try audioSession.setCategory(.playAndRecord,
-                                     mode: .spokenAudio,
-                                     options: [.defaultToSpeaker, .allowBluetoothHFP])
+                                     mode: .measurement,
+                                     options: [.defaultToSpeaker, .allowBluetooth])
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+    }
+
+    private func makeTapFormat(for inputNode: AVAudioInputNode) throws -> AVAudioFormat {
+        let hardwareFormat = inputNode.outputFormat(forBus: 0)
+        if hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 {
+            return hardwareFormat
+        }
+
+        let sampleRate = audioSession.sampleRate > 0 ? audioSession.sampleRate : 44_100
+        let channels = max(1, AVAudioChannelCount(audioSession.inputNumberOfChannels))
+        if let fallback = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels) {
+            return fallback
+        }
+
+        throw ServiceError.invalidAudioFormat
+    }
+
+    private func waitForFinalization() async -> SpeechTranscriptionUpdate {
+        await withCheckedContinuation { continuation in
+            finalizeContinuation = continuation
+
+            Task { [weak self] in
+                guard let self else { return }
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                await MainActor.run { self.completeFinalizationIfNeeded() }
+            }
+        }
+    }
+
+    private func completeFinalizationIfNeeded() {
+        guard let finalizeContinuation else { return }
+        self.finalizeContinuation = nil
+        isFinalizing = false
+        finalizeContinuation.resume(returning: finalUpdateSnapshot())
+    }
+
+    private func handleRecognitionResult(_ result: SFSpeechRecognitionResult) {
+        let formatted = result.bestTranscription.formattedString
+        let segmentTokens = makeTokens(from: result.bestTranscription.segments)
+        let tokens = normalizeTokens(segmentTokens, fullText: formatted)
+
+        accumulate(fullText: formatted, tokens: tokens)
+
+        latestUpdate = SpeechTranscriptionUpdate(fullText: accumulatedFullText,
+                                                 tokens: accumulatedTokens,
+                                                 isFinal: result.isFinal,
+                                                 errorMessage: nil)
+
+        emitThrottledUpdate(isFinal: result.isFinal)
+
+        if result.isFinal, isFinalizing {
+            completeFinalizationIfNeeded()
+        }
+    }
+
+    private func makeTokens(from segments: [SFTranscriptionSegment]) -> [TranscriptToken] {
+        let directTokens = segments.map { segment in
+            TranscriptToken(timeOffsetSeconds: segment.timestamp,
+                            durationSeconds: segment.duration,
+                            text: segment.substring)
+        }
+
+        let hasTiming = segments.contains { segment in
+            segment.timestamp > 0.001 && segment.duration >= 0
+        }
+        guard !directTokens.isEmpty, !hasTiming else {
+            return directTokens
+        }
+
+        let elapsedSeconds: TimeInterval
+        if let startedUptime {
+            elapsedSeconds = max(0, ProcessInfo.processInfo.systemUptime - startedUptime)
+        } else {
+            elapsedSeconds = 0
+        }
+
+        return fallbackTokens(from: directTokens.map { $0.text }, elapsedSeconds: elapsedSeconds)
+    }
+
+    private func normalizeTokens(_ tokens: [TranscriptToken], fullText: String) -> [TranscriptToken] {
+        let words = fullText.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !words.isEmpty else { return tokens }
+
+        let tokenWordCount = tokens.lazy.reduce(0) { partial, token in
+            partial + max(1, token.text.split(whereSeparator: { $0.isWhitespace }).count)
+        }
+
+        if tokens.isEmpty || tokenWordCount < Int(Double(words.count) * 0.65) {
+            let elapsedSeconds: TimeInterval
+            if let startedUptime {
+                elapsedSeconds = max(0, ProcessInfo.processInfo.systemUptime - startedUptime)
+            } else {
+                elapsedSeconds = 0
+            }
+            return fallbackTokens(from: words, elapsedSeconds: elapsedSeconds)
+        }
+
+        return tokens
+    }
+
+    private func accumulate(fullText: String, tokens: [TranscriptToken]) {
+        let trimmedText = fullText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty || !tokens.isEmpty else { return }
+
+        guard !accumulatedTokens.isEmpty else {
+            accumulatedTokens = tokens
+            accumulatedFullText = trimmedText
+            return
+        }
+
+        let candidateWordCount = trimmedText.isEmpty ? 0 : trimmedText.split(whereSeparator: { $0.isWhitespace }).count
+        let currentWordCount = accumulatedFullText.isEmpty ? 0 : accumulatedFullText.split(whereSeparator: { $0.isWhitespace }).count
+
+        let candidateMaxEnd = maxEndTime(tokens)
+        let currentMaxEnd = maxEndTime(accumulatedTokens)
+        let candidateMinStart = minStartTime(tokens)
+
+        if candidateWordCount >= currentWordCount, candidateMaxEnd >= currentMaxEnd - 0.4 {
+            accumulatedTokens = tokens
+            accumulatedFullText = trimmedText
+            return
+        }
+
+        if candidateMinStart > 0.8, candidateMaxEnd >= currentMaxEnd - 0.4 {
+            let cutoff = candidateMinStart - 0.25
+            let prefix = accumulatedTokens.prefix { max(0, $0.timeOffsetSeconds + $0.durationSeconds) <= cutoff }
+            accumulatedTokens = Array(prefix) + tokens
+            accumulatedFullText = joinTokens(accumulatedTokens)
+            return
+        }
+
+        if candidateMaxEnd < currentMaxEnd - 2.0 {
+            if !trimmedText.isEmpty, accumulatedFullText.localizedCaseInsensitiveContains(trimmedText) {
+                return
+            }
+
+            let shift = currentMaxEnd + 0.05
+            let shifted = tokens.map { token in
+                TranscriptToken(timeOffsetSeconds: token.timeOffsetSeconds + shift,
+                                durationSeconds: token.durationSeconds,
+                                text: token.text)
+            }
+            accumulatedTokens.append(contentsOf: shifted)
+            accumulatedFullText = joinTokens(accumulatedTokens)
+            return
+        }
+
+        if currentWordCount == 0, candidateWordCount > 0 {
+            accumulatedTokens = tokens
+            accumulatedFullText = trimmedText
+            return
+        }
+
+        // Otherwise keep the longest-running transcript to avoid regressions.
+    }
+
+    private func joinTokens(_ tokens: [TranscriptToken]) -> String {
+        tokens.map(\.text)
+            .joined(separator: " ")
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func maxEndTime(_ tokens: [TranscriptToken]) -> Double {
+        tokens.map { max(0, $0.timeOffsetSeconds + $0.durationSeconds) }.max() ?? 0
+    }
+
+    private func minStartTime(_ tokens: [TranscriptToken]) -> Double {
+        tokens.map { max(0, $0.timeOffsetSeconds) }.min() ?? 0
+    }
+
+    private func finalUpdateSnapshot() -> SpeechTranscriptionUpdate {
+        let text = accumulatedFullText.isEmpty ? latestUpdate.fullText : accumulatedFullText
+        let tokens = accumulatedTokens.isEmpty ? latestUpdate.tokens : accumulatedTokens
+        return SpeechTranscriptionUpdate(fullText: text,
+                                         tokens: tokens,
+                                         isFinal: true,
+                                         errorMessage: latestUpdate.errorMessage)
+    }
+
+    private func fallbackTokens(from words: [String], elapsedSeconds: TimeInterval) -> [TranscriptToken] {
+        guard !words.isEmpty else { return [] }
+
+        let wordsPerSecond = 2.4
+        let estimatedSpeechSeconds = Double(words.count) / wordsPerSecond
+        let effectiveSeconds = max(0.8, min(elapsedSeconds, estimatedSpeechSeconds))
+
+        let perWord = max(0.12, effectiveSeconds / Double(words.count))
+        return words.enumerated().map { index, word in
+            TranscriptToken(timeOffsetSeconds: Double(index) * perWord,
+                            durationSeconds: perWord,
+                            text: word)
+        }
     }
 
     private func emitThrottledUpdate(isFinal: Bool) {

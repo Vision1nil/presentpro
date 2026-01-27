@@ -13,6 +13,7 @@ final class SelfPracticeSessionViewModel: ObservableObject {
     enum Phase: Equatable {
         case countdown(remaining: Int)
         case running
+        case finalizing
         case finished
         case error(message: String)
     }
@@ -30,6 +31,8 @@ final class SelfPracticeSessionViewModel: ObservableObject {
     private var countdownTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var started = false
+    private var isFinishing = false
+    private var runningStartedUptime: TimeInterval?
 
     init(config: SelfPracticeConfig,
          practiceViewModel: PracticeViewModel,
@@ -62,11 +65,15 @@ final class SelfPracticeSessionViewModel: ObservableObject {
         }
 
         practiceViewModel.startSession()
+        if !practiceViewModel.isSessionRunning {
+            phase = .error(message: practiceViewModel.errorMessage ?? "We couldn’t start the camera. Try again in a moment.")
+            return
+        }
         beginCountdown()
     }
 
     func endSession() {
-        finishSession()
+        Task { await finishSession() }
     }
 
     func stop() {
@@ -101,6 +108,7 @@ final class SelfPracticeSessionViewModel: ObservableObject {
             return
         }
 
+        runningStartedUptime = ProcessInfo.processInfo.systemUptime
         remainingSeconds = config.durationSeconds
         phase = .running
 
@@ -113,19 +121,46 @@ final class SelfPracticeSessionViewModel: ObservableObject {
                 remainingSeconds -= 1
             }
             if Task.isCancelled { return }
-            finishSession()
+            await finishSession()
         }
     }
 
-    private func finishSession() {
-        stop()
+    private func finishSession() async {
+        guard !isFinishing else { return }
+        isFinishing = true
+
+        let usedSeconds = usedDurationSeconds()
+
+        countdownTask?.cancel()
+        timerTask?.cancel()
+        countdownTask = nil
+        timerTask = nil
+
+        practiceViewModel.stopSession()
+
+        phase = .finalizing
+
+        let finalUpdate = await speechService.finalize()
+        transcriptText = finalUpdate.fullText
+        transcriptTokens = finalUpdate.tokens
+
         phase = .finished
 
         let record = TranscriptRecord(subject: config.subject,
                                       prompt: config.prompt,
-                                      durationSeconds: config.durationSeconds,
+                                      durationSeconds: usedSeconds,
                                       fullText: transcriptText,
                                       tokens: transcriptTokens)
         onFinish(record)
+    }
+
+    private func usedDurationSeconds() -> Int {
+        let usedFromRemaining = max(0, config.durationSeconds - remainingSeconds)
+
+        guard let runningStartedUptime else { return usedFromRemaining }
+        let elapsed = max(0, ProcessInfo.processInfo.systemUptime - runningStartedUptime)
+        let usedFromClock = Int(elapsed.rounded(.down))
+
+        return min(config.durationSeconds, max(usedFromRemaining, usedFromClock))
     }
 }

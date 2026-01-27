@@ -12,6 +12,7 @@ struct HomeDashboardView: View {
     let profile: UserProfile
     let onSelectDestination: (UserDestination) -> Void
 
+    @EnvironmentObject private var session: AppSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let columns = [
@@ -32,6 +33,9 @@ struct HomeDashboardView: View {
             .padding(.bottom, 28)
         }
         .accessibilityElement(children: .contain)
+        .task {
+            await session.refreshPracticeTotalSeconds()
+        }
     }
 
     private var header: some View {
@@ -41,14 +45,14 @@ struct HomeDashboardView: View {
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .foregroundStyle(PresentProTheme.Colors.textPrimary)
 
-                Text("Practice like it’s game day—without the nerves.")
+                Text("Practice like it’s game day, without the nerves.")
                     .font(.system(.subheadline, design: .rounded).weight(.medium))
                     .foregroundStyle(PresentProTheme.Colors.textSecondary)
             }
 
             Spacer(minLength: 12)
 
-            PracticeRingView(minutesPracticed: 0, goalMinutes: 20)
+            PracticeRingView(minutesPracticed: practicedMinutes, goalMinutes: 20)
                 .accessibilityHidden(true)
         }
     }
@@ -102,8 +106,8 @@ struct HomeDashboardView: View {
 
             HStack(spacing: 12) {
                 StatCardView(title: "Time practiced",
-                             value: "—",
-                             detail: "Start a session") {
+                             value: practicedValueText,
+                             detail: practicedDetailText) {
                     EmptyView()
                 }
 
@@ -149,6 +153,33 @@ struct HomeDashboardView: View {
         withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
             onSelectDestination(destination)
         }
+    }
+
+    private var practicedMinutes: Int {
+        max(0, (session.practiceTotalSeconds ?? 0) / 60)
+    }
+
+    private var practicedValueText: String {
+        guard let totalSeconds = session.practiceTotalSeconds else { return "Not yet" }
+        return formattedPracticeTime(totalSeconds: totalSeconds)
+    }
+
+    private var practicedDetailText: String {
+        "All time"
+    }
+
+    private func formattedPracticeTime(totalSeconds: Int) -> String {
+        let seconds = max(0, totalSeconds)
+        let totalMinutes = seconds / 60
+        if totalMinutes < 60 {
+            return "\(totalMinutes)m"
+        }
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if minutes == 0 {
+            return "\(hours)h"
+        }
+        return "\(hours)h \(minutes)m"
     }
 }
 
@@ -337,4 +368,5 @@ private struct TipRowView: View {
                                               dateOfBirth: nil,
                                               role: .user)) { _ in }
     }
+    .environmentObject(AppSession(supabaseService: AuthSupabaseServicePreview()))
 }

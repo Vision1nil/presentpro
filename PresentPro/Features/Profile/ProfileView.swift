@@ -11,6 +11,7 @@ import SwiftUI
 struct ProfileView: View {
     let profile: UserProfile
 
+    @EnvironmentObject private var session: AppSession
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TranscriptSession.createdAt, order: .reverse) private var transcripts: [TranscriptSession]
 
@@ -32,6 +33,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header
                 detailsCard
+                practiceStatsCard
                 transcriptsCard
                 transcriptHistoryCard
                 footerCard
@@ -46,6 +48,7 @@ struct ProfileView: View {
             } catch {
                 transcriptsErrorMessage = error.localizedDescription
             }
+            await session.refreshPracticeTotalSeconds()
         }
         .confirmationDialog("Clear all transcripts?",
                             isPresented: $showClearTranscriptsConfirm,
@@ -334,6 +337,44 @@ struct ProfileView: View {
             transcriptsErrorMessage = error.localizedDescription
         }
     }
+
+    private var practiceStatsCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .foregroundStyle(PresentProTheme.Colors.accent)
+                Text("Practice stats")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                ProfileRowView(label: "Time", value: practicedTimeText)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private var practicedTimeText: String {
+        guard let totalSeconds = session.practiceTotalSeconds else { return "Not yet" }
+        let minutes = max(0, totalSeconds) / 60
+        if minutes < 60 {
+            return "\(minutes) min"
+        }
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        if remainder == 0 {
+            return "\(hours) hr"
+        }
+        return "\(hours) hr \(remainder) min"
+    }
 }
 
 private struct TranscriptHistoryRow: View {
@@ -471,4 +512,5 @@ private struct ProfileRowView: View {
                                          dateOfBirth: Date(),
                                          role: .user))
     }
+    .environmentObject(AppSession(supabaseService: AuthSupabaseServicePreview()))
 }

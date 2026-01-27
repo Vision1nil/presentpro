@@ -22,9 +22,12 @@ struct PhaseOneTests {
 
     @Test func frameThrottlerHonorsInterval() {
         var throttler = FrameThrottler(minimumInterval: 0.1)
-        #expect(throttler.shouldProcessFrame(now: 0.0))
-        #expect(!throttler.shouldProcessFrame(now: 0.05))
-        #expect(throttler.shouldProcessFrame(now: 0.12))
+        let first = throttler.shouldProcessFrame(now: 0.0)
+        let second = throttler.shouldProcessFrame(now: 0.05)
+        let third = throttler.shouldProcessFrame(now: 0.12)
+        #expect(first)
+        #expect(!second)
+        #expect(third)
     }
 
     @Test func normalizePointFlipsYAxis() {
@@ -145,7 +148,9 @@ struct PhaseOneTests {
             .root: CGPoint(x: 0.5, y: 0.7)
         ], confidence: 0.9)
 
-        viewModel.updateFraming(for: visibleBody)
+        for _ in 0..<6 {
+            viewModel.updateFraming(for: visibleBody)
+        }
         #expect(viewModel.isBodyVisible)
         #expect(viewModel.framingHint == .none)
 
@@ -154,7 +159,9 @@ struct PhaseOneTests {
             .rightShoulder: CGPoint(x: 0.55, y: 0.45)
         ], confidence: 0.2)
 
-        viewModel.updateFraming(for: partialBody)
+        for _ in 0..<9 {
+            viewModel.updateFraming(for: partialBody)
+        }
         #expect(!viewModel.isBodyVisible)
     }
 

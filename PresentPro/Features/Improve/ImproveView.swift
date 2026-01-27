@@ -10,6 +10,7 @@ import UIKit
 
 struct ImproveView: View {
     @State private var isShowingPlan = false
+    @EnvironmentObject private var session: AppSession
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -51,7 +52,7 @@ struct ImproveView: View {
                     .font(.system(.headline, design: .rounded).weight(.semibold))
                     .foregroundStyle(PresentProTheme.Colors.textPrimary)
                 Spacer()
-                Text("—")
+                Text(practicedTimeText)
                     .font(.system(.headline, design: .rounded).weight(.semibold))
                     .foregroundStyle(PresentProTheme.Colors.textSecondary)
             }
@@ -118,6 +119,20 @@ struct ImproveView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
         )
+    }
+
+    private var practicedTimeText: String {
+        guard let totalSeconds = session.practiceTotalSeconds else { return "Not yet" }
+        let minutes = max(0, totalSeconds) / 60
+        if minutes < 60 {
+            return "\(minutes) min"
+        }
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        if remainder == 0 {
+            return "\(hours) hr"
+        }
+        return "\(hours) hr \(remainder) min"
     }
 }
 
@@ -239,5 +254,6 @@ private struct PlaceholderStepView: View {
     ZStack {
         UserShellBackgroundView()
         ImproveView()
+            .environmentObject(AppSession(supabaseService: AuthSupabaseServicePreview()))
     }
 }

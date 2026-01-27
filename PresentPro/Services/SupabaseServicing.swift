@@ -19,5 +19,10 @@ protocol SupabaseServicing: Sendable {
     func signOut() async throws
 
     func fetchCurrentUserProfile() async throws -> UserProfile
-}
 
+    func recordPracticeSession(mode: PracticeSessionMode,
+                               durationSeconds: Int,
+                               subject: PracticeSubject,
+                               stats: PracticeSpeechStats) async throws
+    func fetchTotalPracticeSeconds() async throws -> Int
+}

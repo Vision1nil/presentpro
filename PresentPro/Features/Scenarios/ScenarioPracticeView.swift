@@ -225,7 +225,7 @@ struct PracticeScenario: Identifiable, Equatable {
         PracticeScenario(id: UUID(),
                          category: .pitch,
                          title: "Elevator Pitch",
-                         prompt: "Introduce your business concept, who it’s for, and why it matters—then close with a crisp ask.",
+                         prompt: "Introduce your business concept, who it’s for, and why it matters, then close with a crisp ask.",
                          defaultMinutes: 3),
         PracticeScenario(id: UUID(),
                          category: .pitch,
