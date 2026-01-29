@@ -33,6 +33,8 @@ final class SelfPracticeSessionViewModel: ObservableObject {
     private var started = false
     private var isFinishing = false
     private var runningStartedUptime: TimeInterval?
+    private var latestTranscriptText: String = ""
+    private var latestTranscriptTokens: [TranscriptToken] = []
 
     init(config: SelfPracticeConfig,
          practiceViewModel: PracticeViewModel,
@@ -46,10 +48,15 @@ final class SelfPracticeSessionViewModel: ObservableObject {
 
         self.speechService.onUpdate = { [weak self] update in
             guard let self else { return }
-            self.transcriptText = update.fullText
-            self.transcriptTokens = update.tokens
+            self.latestTranscriptText = update.fullText
+            self.latestTranscriptTokens = update.tokens
+
+            if update.isFinal || self.phase != .running {
+                self.transcriptText = update.fullText
+                self.transcriptTokens = update.tokens
+            }
             if let error = update.errorMessage {
-                self.phase = .error(message: error)
+                self.handleSpeechFailure(message: error)
             }
         }
     }
@@ -74,6 +81,21 @@ final class SelfPracticeSessionViewModel: ObservableObject {
 
     func endSession() {
         Task { await finishSession() }
+    }
+
+    func handleAppBecameInactive() {
+        switch phase {
+        case .running:
+            endSession()
+            return
+        case .finalizing, .finished, .error:
+            return
+        case .countdown:
+            break
+        }
+
+        stop()
+        phase = .error(message: "Session paused because the app went to background. Start again when you’re ready.")
     }
 
     func stop() {
@@ -104,6 +126,7 @@ final class SelfPracticeSessionViewModel: ObservableObject {
         do {
             try speechService.start()
         } catch {
+            practiceViewModel.stopSession()
             phase = .error(message: error.localizedDescription)
             return
         }
@@ -141,17 +164,35 @@ final class SelfPracticeSessionViewModel: ObservableObject {
         phase = .finalizing
 
         let finalUpdate = await speechService.finalize()
+        latestTranscriptText = finalUpdate.fullText
+        latestTranscriptTokens = finalUpdate.tokens
         transcriptText = finalUpdate.fullText
         transcriptTokens = finalUpdate.tokens
+
+        if let error = finalUpdate.errorMessage,
+           finalUpdate.fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            handleSpeechFailure(message: error)
+            return
+        }
 
         phase = .finished
 
         let record = TranscriptRecord(subject: config.subject,
                                       prompt: config.prompt,
                                       durationSeconds: usedSeconds,
-                                      fullText: transcriptText,
-                                      tokens: transcriptTokens)
+                                      fullText: latestTranscriptText,
+                                      tokens: latestTranscriptTokens)
         onFinish(record)
+    }
+
+    private func handleSpeechFailure(message: String) {
+        countdownTask?.cancel()
+        timerTask?.cancel()
+        countdownTask = nil
+        timerTask = nil
+        speechService.stop()
+        practiceViewModel.stopSession()
+        phase = .error(message: message)
     }
 
     private func usedDurationSeconds() -> Int {

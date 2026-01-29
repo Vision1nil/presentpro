@@ -12,11 +12,14 @@ import SwiftData
 struct TranscriptStore {
     enum StoreError: LocalizedError {
         case unknownSubject(String)
+        case missingSession(UUID)
 
         var errorDescription: String? {
             switch self {
             case .unknownSubject(let rawValue):
                 return "Unknown subject: \(rawValue)"
+            case .missingSession:
+                return "Transcript not found."
             }
         }
     }
@@ -45,6 +48,20 @@ struct TranscriptStore {
         if deleted > 0 {
             try modelContext.save()
         }
+    }
+
+    func updateFullText(sessionID: UUID, fullText: String) throws {
+        var descriptor = FetchDescriptor<TranscriptSession>(predicate: #Predicate { session in
+            session.id == sessionID
+        })
+        descriptor.fetchLimit = 1
+
+        guard let session = try modelContext.fetch(descriptor).first else {
+            throw StoreError.missingSession(sessionID)
+        }
+
+        session.fullText = fullText
+        try modelContext.save()
     }
 
     func clearAll() throws {
@@ -86,4 +103,3 @@ struct TranscriptStore {
         return Date().addingTimeInterval(-Double(days) * 86_400)
     }
 }
-

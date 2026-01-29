@@ -15,6 +15,7 @@ struct SelfPracticeSessionView: View {
 
     @ObservedObject private var practiceViewModel: PracticeViewModel
     @StateObject private var viewModel: SelfPracticeSessionViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init(config: SelfPracticeConfig,
          onFinish: @escaping (TranscriptRecord) -> Void,
@@ -74,6 +75,11 @@ struct SelfPracticeSessionView: View {
         }
         .onDisappear {
             viewModel.stop()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                viewModel.handleAppBecameInactive()
+            }
         }
     }
 

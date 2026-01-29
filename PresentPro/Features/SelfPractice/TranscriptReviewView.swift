@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 import UIKit
 
 struct TranscriptReviewView: View {
@@ -22,9 +23,26 @@ struct TranscriptReviewView: View {
         self.doneTitle = doneTitle
         self.onDone = onDone
         self.onPracticeAgain = onPracticeAgain
+        let chunks = TranscriptChunkBuilder.chunks(from: record)
+        _cachedChunks = State(initialValue: chunks)
+
+        let trimmed = record.fullText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            _transcriptText = State(initialValue: record.fullText)
+        } else {
+            _transcriptText = State(initialValue: chunks.map(\.text).joined(separator: " "))
+        }
     }
 
-    @State private var copiedToastVisible = false
+    @Environment(\.modelContext) private var modelContext
+
+    @State private var toastText: String?
+    @State private var cachedChunks: [TranscriptChunk]
+    @State private var transcriptText: String
+    @State private var transcriptDraft: String = ""
+    @State private var isEditingTranscript = false
+    @State private var saveErrorMessage: String?
+    @FocusState private var transcriptEditorFocused: Bool
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -39,14 +57,14 @@ struct TranscriptReviewView: View {
             .padding(.bottom, 28)
         }
         .overlay(alignment: .bottom) {
-            if copiedToastVisible {
-                ToastView(text: "Copied transcript")
+            if let toastText {
+                ToastView(text: toastText)
                     .padding(.horizontal, 18)
                     .padding(.bottom, 18)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.18), value: copiedToastVisible)
+        .animation(.easeInOut(duration: 0.18), value: toastText)
     }
 
     private var header: some View {
@@ -113,40 +131,105 @@ struct TranscriptReviewView: View {
 
                 Spacer()
 
-                Button {
-                    copyTranscript()
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(PresentProTheme.Colors.textPrimary)
-                        .frame(width: 36, height: 36)
-                        .background(PresentProTheme.Colors.background.opacity(0.35))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
-                        )
+                if isEditingTranscript {
+                    Button {
+                        cancelEditingTranscript()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(PresentProTheme.Colors.background.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cancel editing transcript")
+
+                    Button {
+                        saveEditedTranscript()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(PresentProTheme.Colors.background.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Save transcript")
+                    .disabled(transcriptDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } else {
+                    Button {
+                        copyTranscript()
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(PresentProTheme.Colors.background.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Copy transcript")
+
+                    Button {
+                        beginEditingTranscript()
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(PresentProTheme.Colors.background.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Edit transcript")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Copy transcript")
             }
 
-            if !timestampedChunks.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(timestampedChunks) { chunk in
-                        TimestampedLineView(time: timeString(Int(chunk.startSeconds)),
-                                            text: chunk.text)
+            if isEditingTranscript {
+                TextEditor(text: $transcriptDraft)
+                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                    .foregroundStyle(PresentProTheme.Colors.textPrimary)
+                    .frame(minHeight: 220)
+                    .padding(10)
+                    .background(PresentProTheme.Colors.background.opacity(0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                    )
+                    .focused($transcriptEditorFocused)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                            transcriptEditorFocused = true
+                        }
                     }
+
+                if let saveErrorMessage {
+                    Text(saveErrorMessage)
+                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .foregroundStyle(PresentProTheme.Colors.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(12)
-                .background(PresentProTheme.Colors.background.opacity(0.35))
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
-                )
             } else {
-                Text(record.fullText.isEmpty ? "No transcript captured." : record.fullText)
+                Text(transcriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No transcript captured." : transcriptText)
                     .font(.system(.subheadline, design: .rounded).weight(.medium))
                     .foregroundStyle(PresentProTheme.Colors.textPrimary)
                     .padding(12)
@@ -157,6 +240,29 @@ struct TranscriptReviewView: View {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                             .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
                     )
+
+                if !timestampedChunks.isEmpty {
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(timestampedChunks) { chunk in
+                                TimestampedLineView(time: timeString(Int(chunk.startSeconds)),
+                                                    text: chunk.text)
+                            }
+                        }
+                        .padding(.top, 10)
+                    } label: {
+                        Text("Show timestamps")
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                    }
+                    .padding(12)
+                    .background(PresentProTheme.Colors.background.opacity(0.20))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(PresentProTheme.Colors.textPrimary.opacity(0.08), lineWidth: 1)
+                    )
+                }
             }
         }
         .padding(16)
@@ -187,11 +293,50 @@ struct TranscriptReviewView: View {
     }
 
     private func copyTranscript() {
-        let text = record.fullText.isEmpty ? timestampedChunks.map { "\($0.timeString)  \($0.text)" }.joined(separator: "\n") : record.fullText
+        let trimmed = transcriptText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = trimmed.isEmpty ? timestampedChunks.map { "\($0.timeString)  \($0.text)" }.joined(separator: "\n") : transcriptText
         UIPasteboard.general.string = text
-        copiedToastVisible = true
+        showToast(text: "Copied transcript")
+    }
+
+    private func beginEditingTranscript() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        saveErrorMessage = nil
+        transcriptDraft = transcriptText
+        isEditingTranscript = true
+    }
+
+    private func cancelEditingTranscript() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        saveErrorMessage = nil
+        isEditingTranscript = false
+        transcriptDraft = ""
+        transcriptEditorFocused = false
+    }
+
+    private func saveEditedTranscript() {
+        let normalized = transcriptDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return }
+
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        do {
+            try TranscriptStore(modelContext: modelContext).updateFullText(sessionID: record.id,
+                                                                          fullText: normalized)
+            transcriptText = normalized
+            saveErrorMessage = nil
+            isEditingTranscript = false
+            transcriptDraft = ""
+            transcriptEditorFocused = false
+            showToast(text: "Saved transcript")
+        } catch {
+            saveErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func showToast(text: String) {
+        toastText = text
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-            copiedToastVisible = false
+            toastText = nil
         }
     }
 
@@ -202,7 +347,7 @@ struct TranscriptReviewView: View {
     }
 
     private var timestampedChunks: [TranscriptChunk] {
-        TranscriptChunkBuilder.chunks(from: record)
+        cachedChunks
     }
 }
 

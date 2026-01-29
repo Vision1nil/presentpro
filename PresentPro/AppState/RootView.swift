@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct RootView: View {
     @EnvironmentObject private var session: AppSession
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         Group {
@@ -57,6 +59,13 @@ struct RootView: View {
                     .clipShape(RoundedRectangle(cornerRadius: PresentProTheme.Metrics.cornerRadius, style: .continuous))
                     .padding(.horizontal, 20)
                 }
+            }
+        }
+        .task {
+            do {
+                try TranscriptStore(modelContext: modelContext).prune(retentionDays: 7)
+            } catch {
+                print("PresentPro: Transcript prune failed: \(error)")
             }
         }
     }
