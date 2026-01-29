@@ -13,6 +13,7 @@ struct SelfPracticeFlowView: View {
         case setup
         case session(config: SelfPracticeConfig)
         case review(record: TranscriptRecord)
+        case feedback(record: TranscriptRecord, transcriptText: String)
     }
 
     let onUseRealtimePractice: () -> Void
@@ -42,13 +43,29 @@ struct SelfPracticeFlowView: View {
                 .userShellPrefersTopBarHidden(true)
 
             case .review(let record):
-                TranscriptReviewView(record: record, onDone: {
-                    onDone()
-                    step = .setup
-                }, onPracticeAgain: {
-                    step = .setup
-                })
-                .userShellPrefersTopBarHidden(false)
+                TranscriptReviewView(record: record,
+                                     doneTitle: "Return home",
+                                     onDone: {
+                                         onDone()
+                                         step = .setup
+                                     },
+                                     onGetFeedback: { transcriptText in
+                                         step = .feedback(record: recordWithFullText(record, fullText: transcriptText),
+                                                          transcriptText: transcriptText)
+                                     })
+                    .userShellPrefersTopBarHidden(false)
+
+            case .feedback(let record, let transcriptText):
+                FeedbackChatView(record: record,
+                                 transcriptText: transcriptText,
+                                 onBack: {
+                                     step = .review(record: record)
+                                 },
+                                 onReturnHome: {
+                                     onDone()
+                                     step = .setup
+                                 })
+                    .userShellPrefersTopBarHidden(true)
             }
 
             if let message = saveErrorMessage {
@@ -87,11 +104,23 @@ struct SelfPracticeFlowView: View {
                 await session.recordPracticeSession(mode: .selfPractice,
                                                     durationSeconds: record.durationSeconds,
                                                     subject: record.subject,
+                                                    decaCluster: record.decaCluster,
                                                     stats: stats)
             }
         } catch {
             saveErrorMessage = error.localizedDescription
         }
+    }
+
+    private func recordWithFullText(_ record: TranscriptRecord, fullText: String) -> TranscriptRecord {
+        TranscriptRecord(id: record.id,
+                         createdAt: record.createdAt,
+                         subject: record.subject,
+                         decaCluster: record.decaCluster,
+                         prompt: record.prompt,
+                         durationSeconds: record.durationSeconds,
+                         fullText: fullText,
+                         tokens: record.tokens)
     }
 }
 

@@ -73,6 +73,7 @@ actor SupabaseService: SupabaseServicing {
     func recordPracticeSession(mode: PracticeSessionMode,
                                durationSeconds: Int,
                                subject: PracticeSubject,
+                               decaCluster: DecaCluster?,
                                stats: PracticeSpeechStats) async throws {
         guard let userId = client.auth.currentUser?.id else {
             throw SupabaseServiceError.userSessionMissing
@@ -82,6 +83,7 @@ actor SupabaseService: SupabaseServicing {
                                             mode: mode.rawValue,
                                             durationSeconds: max(0, durationSeconds),
                                             subject: subject.rawValue,
+                                            decaCluster: decaCluster?.rawValue,
                                             wordCount: stats.wordCount,
                                             fillerWordCount: stats.fillerWordCount,
                                             fillerEvents: stats.fillerEvents,
@@ -136,6 +138,7 @@ private struct PracticeSessionInsert: Encodable {
     let mode: String
     let durationSeconds: Int
     let subject: String
+    let decaCluster: String?
     let wordCount: Int
     let fillerWordCount: Int
     let fillerEvents: [SpeechLocationEvent]
@@ -149,6 +152,7 @@ private struct PracticeSessionInsert: Encodable {
         case mode
         case durationSeconds = "duration_seconds"
         case subject
+        case decaCluster = "deca_cluster"
         case wordCount = "word_count"
         case fillerWordCount = "filler_word_count"
         case fillerEvents = "filler_events"

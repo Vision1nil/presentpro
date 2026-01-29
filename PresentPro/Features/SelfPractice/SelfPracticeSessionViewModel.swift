@@ -178,6 +178,7 @@ final class SelfPracticeSessionViewModel: ObservableObject {
         phase = .finished
 
         let record = TranscriptRecord(subject: config.subject,
+                                      decaCluster: config.decaCluster,
                                       prompt: config.prompt,
                                       durationSeconds: usedSeconds,
                                       fullText: latestTranscriptText,

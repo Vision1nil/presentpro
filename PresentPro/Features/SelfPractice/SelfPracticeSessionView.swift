@@ -380,7 +380,8 @@ private struct SessionErrorButtonStyle: ButtonStyle {
 #Preview {
     SelfPracticeSessionView(config: SelfPracticeConfig(subject: .publicSpeaking,
                                                       prompt: "Explain your main point in one sentence.",
-                                                      durationSeconds: 5 * 60),
+                                                      durationSeconds: 5 * 60,
+                                                      decaCluster: nil),
                             onFinish: { _ in },
                             onCancel: {})
 }

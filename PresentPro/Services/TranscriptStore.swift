@@ -34,6 +34,7 @@ struct TranscriptStore {
         let session = TranscriptSession(id: record.id,
                                         createdAt: record.createdAt,
                                         subjectRaw: record.subject.rawValue,
+                                        decaClusterRaw: record.decaCluster?.rawValue,
                                         prompt: record.prompt,
                                         durationSeconds: record.durationSeconds,
                                         fullText: record.fullText,
@@ -75,10 +76,18 @@ struct TranscriptStore {
         guard let subject = PracticeSubject(rawValue: session.subjectRaw) else {
             throw StoreError.unknownSubject(session.subjectRaw)
         }
+        let decaCluster: DecaCluster?
+        if let clusterRaw = session.decaClusterRaw,
+           let cluster = DecaCluster(rawValue: clusterRaw) {
+            decaCluster = cluster
+        } else {
+            decaCluster = nil
+        }
         let tokens = try decoder.decode([TranscriptToken].self, from: session.tokensData)
         return TranscriptRecord(id: session.id,
                                 createdAt: session.createdAt,
                                 subject: subject,
+                                decaCluster: decaCluster,
                                 prompt: session.prompt,
                                 durationSeconds: session.durationSeconds,
                                 fullText: session.fullText,

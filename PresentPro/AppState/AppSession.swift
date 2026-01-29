@@ -69,11 +69,13 @@ final class AppSession: ObservableObject {
     func recordPracticeSession(mode: PracticeSessionMode,
                                durationSeconds: Int,
                                subject: PracticeSubject,
+                               decaCluster: DecaCluster?,
                                stats: PracticeSpeechStats) async {
         do {
             try await supabaseService.recordPracticeSession(mode: mode,
                                                            durationSeconds: durationSeconds,
                                                            subject: subject,
+                                                           decaCluster: decaCluster,
                                                            stats: stats)
             if let practiceTotalSeconds {
                 self.practiceTotalSeconds = practiceTotalSeconds + max(0, durationSeconds)

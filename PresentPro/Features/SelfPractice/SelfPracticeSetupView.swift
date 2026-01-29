@@ -20,6 +20,9 @@ struct SelfPracticeSetupView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header
                 subjectCard
+                if viewModel.selectedSubject == .deca {
+                    decaClusterCard
+                }
                 promptCard
                 durationCard
                 startSection
@@ -55,6 +58,9 @@ struct SelfPracticeSetupView: View {
                     Button(subject.title) {
                         UISelectionFeedbackGenerator().selectionChanged()
                         viewModel.selectedSubject = subject
+                        if subject != .deca {
+                            viewModel.selectedDecaCluster = nil
+                        }
                     }
                 }
             } label: {
@@ -82,6 +88,57 @@ struct SelfPracticeSetupView: View {
 
             if viewModel.selectedSubject == nil {
                 Text("Pick a subject to shape your future coaching plan.")
+                    .font(.system(.caption, design: .rounded).weight(.medium))
+                    .foregroundStyle(PresentProTheme.Colors.textTertiary)
+            }
+        }
+        .padding(16)
+        .background(PresentProTheme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private var decaClusterCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("DECA cluster")
+                .font(.system(.headline, design: .rounded).weight(.semibold))
+                .foregroundStyle(PresentProTheme.Colors.textPrimary)
+
+            Menu {
+                ForEach(DecaCluster.allCases) { cluster in
+                    Button(cluster.title) {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        viewModel.selectedDecaCluster = cluster
+                    }
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "briefcase.fill")
+                        .foregroundStyle(PresentProTheme.Colors.accent)
+                    Text(viewModel.selectedDecaCluster?.title ?? "Choose one")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .foregroundStyle(viewModel.selectedDecaCluster == nil ? PresentProTheme.Colors.textSecondary : PresentProTheme.Colors.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(PresentProTheme.Colors.textSecondary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(PresentProTheme.Colors.background.opacity(0.35))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(PresentProTheme.Colors.textPrimary.opacity(0.10), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+
+            if viewModel.selectedDecaCluster == nil {
+                Text("Required for DECA feedback.")
                     .font(.system(.caption, design: .rounded).weight(.medium))
                     .foregroundStyle(PresentProTheme.Colors.textTertiary)
             }
@@ -238,10 +295,12 @@ struct SelfPracticeSetupView: View {
 
             Button {
                 guard let subject = viewModel.selectedSubject else { return }
+                if subject == .deca, viewModel.selectedDecaCluster == nil { return }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 onStart(SelfPracticeConfig(subject: subject,
                                           prompt: viewModel.prompt.trimmingCharacters(in: .whitespacesAndNewlines),
-                                          durationSeconds: viewModel.durationMinutes * 60))
+                                          durationSeconds: viewModel.durationMinutes * 60,
+                                          decaCluster: viewModel.selectedDecaCluster))
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "play.fill")
@@ -415,4 +474,3 @@ private struct PermissionButtonStyle: ButtonStyle {
         SelfPracticeSetupView(onStart: { _ in }, onUseRealtimePractice: {})
     }
 }
-

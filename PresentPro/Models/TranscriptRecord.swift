@@ -11,6 +11,7 @@ struct TranscriptRecord: Codable, Equatable, Sendable, Identifiable {
     let id: UUID
     let createdAt: Date
     let subject: PracticeSubject
+    let decaCluster: DecaCluster?
     let prompt: String
     let durationSeconds: Int
     let fullText: String
@@ -19,6 +20,7 @@ struct TranscriptRecord: Codable, Equatable, Sendable, Identifiable {
     init(id: UUID = UUID(),
          createdAt: Date = Date(),
          subject: PracticeSubject,
+         decaCluster: DecaCluster? = nil,
          prompt: String,
          durationSeconds: Int,
          fullText: String,
@@ -26,10 +28,10 @@ struct TranscriptRecord: Codable, Equatable, Sendable, Identifiable {
         self.id = id
         self.createdAt = createdAt
         self.subject = subject
+        self.decaCluster = decaCluster
         self.prompt = prompt
         self.durationSeconds = durationSeconds
         self.fullText = fullText
         self.tokens = tokens
     }
 }
-

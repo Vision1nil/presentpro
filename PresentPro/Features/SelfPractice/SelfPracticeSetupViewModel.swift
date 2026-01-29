@@ -18,6 +18,7 @@ final class SelfPracticeSetupViewModel: ObservableObject {
     static let maximumMinutes = 15
 
     @Published var selectedSubject: PracticeSubject?
+    @Published var selectedDecaCluster: DecaCluster?
     @Published var prompt = ""
     @Published var durationMinutes = 5
 
@@ -57,8 +58,10 @@ final class SelfPracticeSetupViewModel: ObservableObject {
     }
 
     var canStartSession: Bool {
-        selectedSubject != nil
-        && wordCount <= SelfPracticeSetupViewModel.maximumWords
+        guard let subject = selectedSubject else { return false }
+        if subject == .deca, selectedDecaCluster == nil { return false }
+
+        return wordCount <= SelfPracticeSetupViewModel.maximumWords
         && cameraPermissionState.isAuthorized
         && microphonePermissionState.isAuthorized
         && speechBlockingMessage == nil

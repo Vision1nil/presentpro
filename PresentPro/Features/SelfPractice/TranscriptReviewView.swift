@@ -14,16 +14,19 @@ struct TranscriptReviewView: View {
     let doneTitle: String
     let onDone: () -> Void
     let onPracticeAgain: (() -> Void)?
+    let onGetFeedback: ((String) -> Void)?
 
     init(record: TranscriptRecord,
          doneTitle: String = "Done",
          onDone: @escaping () -> Void,
-         onPracticeAgain: (() -> Void)? = nil) {
+         onPracticeAgain: (() -> Void)? = nil,
+         onGetFeedback: ((String) -> Void)? = nil) {
         self.record = record
         self.doneTitle = doneTitle
         self.onDone = onDone
         self.onPracticeAgain = onPracticeAgain
-        let chunks = TranscriptChunkBuilder.chunks(from: record)
+        self.onGetFeedback = onGetFeedback
+        let chunks = TranscriptTimestampChunkBuilder.chunks(from: record)
         _cachedChunks = State(initialValue: chunks)
 
         let trimmed = record.fullText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -37,7 +40,7 @@ struct TranscriptReviewView: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var toastText: String?
-    @State private var cachedChunks: [TranscriptChunk]
+    @State private var cachedChunks: [TranscriptTimestampChunk]
     @State private var transcriptText: String
     @State private var transcriptDraft: String = ""
     @State private var isEditingTranscript = false
@@ -276,19 +279,34 @@ struct TranscriptReviewView: View {
 
     private var actions: some View {
         HStack(spacing: 12) {
-            if let onPracticeAgain {
-                Button("Practice again") {
+            if let onGetFeedback {
+                Button(doneTitle) {
                     UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                    onPracticeAgain()
+                    onDone()
                 }
                 .buttonStyle(ReviewButtonStyle(kind: .secondary))
-            }
 
-            Button(doneTitle) {
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                onDone()
+                Button("Get feedback") {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    onGetFeedback(transcriptText)
+                }
+                .buttonStyle(ReviewButtonStyle(kind: .primary))
+                .disabled(transcriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } else {
+                if let onPracticeAgain {
+                    Button("Practice again") {
+                        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                        onPracticeAgain()
+                    }
+                    .buttonStyle(ReviewButtonStyle(kind: .secondary))
+                }
+
+                Button(doneTitle) {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    onDone()
+                }
+                .buttonStyle(ReviewButtonStyle(kind: .primary))
             }
-            .buttonStyle(ReviewButtonStyle(kind: .primary))
         }
     }
 
@@ -346,12 +364,12 @@ struct TranscriptReviewView: View {
         return String(format: "%d:%02d", minutes, remainder)
     }
 
-    private var timestampedChunks: [TranscriptChunk] {
+    private var timestampedChunks: [TranscriptTimestampChunk] {
         cachedChunks
     }
 }
 
-private struct TranscriptChunk: Identifiable, Equatable {
+private struct TranscriptTimestampChunk: Identifiable, Equatable {
     let id: UUID
     let startSeconds: Double
     let timeString: String
@@ -365,13 +383,13 @@ private struct TranscriptChunk: Identifiable, Equatable {
     }
 }
 
-private enum TranscriptChunkBuilder {
-    static func chunks(from record: TranscriptRecord) -> [TranscriptChunk] {
+private enum TranscriptTimestampChunkBuilder {
+    static func chunks(from record: TranscriptRecord) -> [TranscriptTimestampChunk] {
         let tokens = normalizedTokens(from: record)
         guard !tokens.isEmpty else { return [] }
 
         let sortedTokens = tokens.sorted { $0.timeOffsetSeconds < $1.timeOffsetSeconds }
-        var chunks: [TranscriptChunk] = []
+        var chunks: [TranscriptTimestampChunk] = []
 
         let maxChunkSpanSeconds: Double = 8.0
         let maxChunkWords = 26
@@ -387,7 +405,7 @@ private enum TranscriptChunkBuilder {
             guard !text.isEmpty else { return }
             let start = currentStart ?? 0
             let timeString = timeStringForSeconds(Int(start))
-            chunks.append(TranscriptChunk(startSeconds: start, timeString: timeString, text: text))
+            chunks.append(TranscriptTimestampChunk(startSeconds: start, timeString: timeString, text: text))
         }
 
         for token in sortedTokens {

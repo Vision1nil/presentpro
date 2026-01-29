@@ -13,6 +13,7 @@ final class TranscriptSession {
     @Attribute(.unique) var id: UUID
     var createdAt: Date
     var subjectRaw: String
+    var decaClusterRaw: String?
     var prompt: String
     var durationSeconds: Int
     var fullText: String
@@ -21,6 +22,7 @@ final class TranscriptSession {
     init(id: UUID = UUID(),
          createdAt: Date = Date(),
          subjectRaw: String,
+         decaClusterRaw: String? = nil,
          prompt: String,
          durationSeconds: Int,
          fullText: String,
@@ -28,10 +30,10 @@ final class TranscriptSession {
         self.id = id
         self.createdAt = createdAt
         self.subjectRaw = subjectRaw
+        self.decaClusterRaw = decaClusterRaw
         self.prompt = prompt
         self.durationSeconds = durationSeconds
         self.fullText = fullText
         self.tokensData = tokensData
     }
 }
-

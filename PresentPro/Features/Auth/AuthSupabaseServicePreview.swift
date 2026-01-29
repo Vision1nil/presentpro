@@ -27,6 +27,7 @@ struct AuthSupabaseServicePreview: SupabaseServicing {
     func recordPracticeSession(mode: PracticeSessionMode,
                                durationSeconds: Int,
                                subject: PracticeSubject,
+                               decaCluster: DecaCluster?,
                                stats: PracticeSpeechStats) async throws {}
 
     func fetchTotalPracticeSeconds() async throws -> Int { 42 * 60 }

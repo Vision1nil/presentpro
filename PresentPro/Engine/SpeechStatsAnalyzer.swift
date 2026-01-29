@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct PracticeSpeechStats: Codable, Equatable, Sendable {
+nonisolated struct PracticeSpeechStats: Codable, Equatable, Sendable {
     let wordCount: Int
     let fillerWordCount: Int
     let fillerEvents: [SpeechLocationEvent]
@@ -17,12 +17,12 @@ struct PracticeSpeechStats: Codable, Equatable, Sendable {
     let wpmSeries: [WPMBucket]
 }
 
-struct SpeechLocationEvent: Codable, Equatable, Sendable {
+nonisolated struct SpeechLocationEvent: Codable, Equatable, Sendable {
     let t: Double
     let phrase: String
 }
 
-struct WPMBucket: Codable, Equatable, Sendable {
+nonisolated struct WPMBucket: Codable, Equatable, Sendable {
     let t0: Int
     let t1: Int
     let wpm: Double
