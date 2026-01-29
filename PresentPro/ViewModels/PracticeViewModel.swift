@@ -13,7 +13,7 @@ import SwiftUI
 final class PracticeViewModel: ObservableObject {
     @Published var permissionState: CameraPermissionState
     @Published var isSessionRunning = false
-    @Published var showSkeleton = true
+    @Published var showSkeleton = false
     @Published var bodyPose: BodyPose?
     @Published var leftHandPose: HandPose?
     @Published var rightHandPose: HandPose?
@@ -37,12 +37,15 @@ final class PracticeViewModel: ObservableObject {
     let cameraService: CameraFrameProviding
     private let permissionService: CameraPermissionServicing
     private let poseService: PoseDetecting
-    private let gestureClassifier = GestureClassifier()
+    private let posturePipeline = GesturePostureMLPipeline()
     private var thermalObserver: NSObjectProtocol?
     private var visibleFrameCount = 0
     private var missingFrameCount = 0
     private let visibleThresholdFrames = 5
     private let missingThresholdFrames = 8
+    private let feedbackCooldownSeconds: TimeInterval = 3.0
+    private var lastFeedbackSignature: String?
+    private var lastFeedbackChangeTime: Date?
 
     init(permissionService: CameraPermissionServicing = CameraPermissionService(),
          cameraService: CameraFrameProviding = CameraService(),
@@ -67,16 +70,17 @@ final class PracticeViewModel: ObservableObject {
             self.rightHandPose = rightHand
             self.debugPoseUpdateCount += 1
 
-            self.gestureClassifier.analyze(body: body, leftHand: leftHand, rightHand: rightHand)
-            if let feedback = self.gestureClassifier.currentFeedback {
-                self.feedbackMessage = feedback.message
-                self.feedbackIsNegative = feedback.type.isNegative
-            } else {
-                self.feedbackMessage = nil
-            }
-            self.activeGestures = self.gestureClassifier.currentGestures.map(\.displayName).sorted().joined(separator: ", ")
-            if self.activeGestures.isEmpty {
-                self.activeGestures = "-"
+            let features = PoseFeatureEncoder.encodeDictionary(body: body,
+                                                              leftHand: leftHand,
+                                                              rightHand: rightHand)
+            posturePipeline.submit(features: features) { [weak self] posture in
+                guard let self else { return }
+                if let posture {
+                    self.applyPosturePrediction(posture)
+                } else {
+                    self.updateCoachFeedback(message: nil, isNegative: nil)
+                    self.activeGestures = "-"
+                }
             }
 
             self.updateFraming(for: body)
@@ -131,7 +135,10 @@ final class PracticeViewModel: ObservableObject {
     func stopSession() {
         cameraService.stop()
         poseService.reset()
-        gestureClassifier.reset()
+        lastFeedbackSignature = nil
+        lastFeedbackChangeTime = nil
+        feedbackMessage = nil
+        activeGestures = "-"
         isSessionRunning = false
     }
 
@@ -185,5 +192,40 @@ final class PracticeViewModel: ObservableObject {
             interval = 1.0 / 10.0
         }
         poseService.setMinimumInterval(interval)
+    }
+
+    private func updateCoachFeedback(message: String?, isNegative: Bool?) {
+        let signature: String
+        if let message {
+            signature = "\((isNegative ?? false) ? "neg" : "pos")|\(message)"
+        } else {
+            signature = "none"
+        }
+
+        if signature != lastFeedbackSignature,
+           let lastFeedbackChangeTime,
+           Date().timeIntervalSince(lastFeedbackChangeTime) < feedbackCooldownSeconds {
+            return
+        }
+
+        if signature != lastFeedbackSignature {
+            lastFeedbackSignature = signature
+            lastFeedbackChangeTime = Date()
+        }
+
+        feedbackMessage = message
+        if let isNegative {
+            feedbackIsNegative = isNegative
+        }
+    }
+
+    private func applyPosturePrediction(_ posture: GesturePostureMLPipeline.Output) {
+        if let message = posture.label.feedbackMessage {
+            updateCoachFeedback(message: message, isNegative: posture.label.isNegative)
+        } else {
+            updateCoachFeedback(message: nil, isNegative: nil)
+        }
+
+        activeGestures = posture.label.displayName
     }
 }

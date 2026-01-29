@@ -1,7 +1,6 @@
 # PresentPro TODO
 
 ## Gesture + Gaze
-- Add `head_down` to the ML training set (done in label list).
 - Implement Vision-based head-down heuristic for A12+ devices.
 - Add ARKit TrueDepth eye-contact detection as an optional upgrade path.
 - Add gesture timestamps with descriptions to session outputs.
@@ -11,3 +10,5 @@
 ## ML Pipeline
 - Implement Create ML training and evaluate against 80% accuracy target.
 - Add model integration once a stable `.mlmodel` is trained.
+
+- fix bluetooth causing crashes when running the app. 

@@ -28,6 +28,16 @@ struct UserPracticeView: View {
             .padding(.top, 18)
             .padding(.bottom, 26)
         }
+        .safeAreaInset(edge: .bottom) {
+            if viewModel.isSessionRunning,
+               let message = viewModel.feedbackMessage {
+                CoachFeedbackPill(message: message, isNegative: viewModel.feedbackIsNegative)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 10)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.20), value: viewModel.feedbackMessage)
+            }
+        }
         .onAppear {
             viewModel.refreshPermissionState()
             viewModel.showDebugHUD = false
@@ -86,19 +96,11 @@ struct UserPracticeView: View {
                             .padding(12)
                     }
                     .overlay(alignment: .bottom) {
-                        VStack(spacing: 10) {
-                            if let message = viewModel.feedbackMessage {
-                                CoachFeedbackPill(message: message, isNegative: viewModel.feedbackIsNegative)
-                                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                            }
-
-                            if mode == .selfPractice {
-                                HintPillView(text: "Transcript + summary will appear here soon.")
-                            }
+                        if mode == .selfPractice {
+                            HintPillView(text: "Transcript + summary will appear here soon.")
+                                .padding(.bottom, 14)
+                                .padding(.horizontal, 12)
                         }
-                        .padding(.bottom, 14)
-                        .padding(.horizontal, 12)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.20), value: viewModel.feedbackMessage)
                     }
 
                 if viewModel.showFramingGuide && !viewModel.isBodyVisible {
@@ -162,37 +164,41 @@ struct UserPracticeView: View {
 
     private var controlRow: some View {
         HStack(spacing: 12) {
-            Button {
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                viewModel.isSessionRunning ? viewModel.stopSession() : viewModel.startSession()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: viewModel.isSessionRunning ? "stop.fill" : "play.fill")
-                    Text(viewModel.isSessionRunning ? "End session" : "Start session")
+            if !viewModel.isSessionRunning {
+                Button {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    viewModel.startSession()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "play.fill")
+                        Text("Start session")
+                    }
                 }
+                .buttonStyle(ActionButtonStyle(kind: .primary))
+                .disabled(!viewModel.permissionState.isAuthorized)
             }
-            .buttonStyle(ActionButtonStyle(kind: viewModel.isSessionRunning ? .danger : .primary))
-            .disabled(!viewModel.permissionState.isAuthorized)
-
-            Button {
-                UISelectionFeedbackGenerator().selectionChanged()
-                viewModel.showSkeleton.toggle()
-            } label: {
-                Image(systemName: viewModel.showSkeleton ? "figure.stand.line.dotted.figure.stand" : "figure.stand")
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(width: 48, height: 48)
-            }
-            .buttonStyle(ActionButtonStyle(kind: .secondaryIcon))
-            .disabled(!viewModel.permissionState.isAuthorized || !viewModel.isSessionRunning)
-            .accessibilityLabel(viewModel.showSkeleton ? "Hide skeleton overlay" : "Show skeleton overlay")
         }
     }
 
     private var hintCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "waveform.path.ecg")
-                    .foregroundStyle(PresentProTheme.Colors.accent)
+                if viewModel.isSessionRunning {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                        viewModel.stopSession()
+                    } label: {
+                        Image(systemName: "stop.circle.fill")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(PresentProTheme.Colors.danger)
+                            .frame(width: 32, height: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("End session")
+                } else {
+                    Image(systemName: "waveform.path.ecg")
+                        .foregroundStyle(PresentProTheme.Colors.accent)
+                }
                 Text("Live coaching is deterministic")
                     .font(.system(.headline, design: .rounded).weight(.semibold))
                     .foregroundStyle(PresentProTheme.Colors.textPrimary)

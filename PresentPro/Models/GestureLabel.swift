@@ -83,4 +83,43 @@ enum GestureLabel: String, CaseIterable, Identifiable {
         case .neutral: return "Neutral"
         }
     }
+
+    var isNegative: Bool {
+        category == .negative
+    }
+
+    var feedbackMessage: String? {
+        switch self {
+        case .armsCrossed:
+            return "Uncross your arms to look more open and confident."
+        case .handsInPockets:
+            return "Keep your hands visible—use small, purposeful gestures."
+        case .handsBehindBack:
+            return "Bring your hands forward so your gestures feel more engaged."
+        case .selfTouchFace:
+            return "Avoid touching your face—keep your hands relaxed and purposeful."
+        case .selfTouchNeck:
+            return "Try to keep your hands away from your neck to reduce fidgeting."
+        case .armGripping:
+            return "Relax your arms—avoid gripping your upper arm."
+        case .slouching:
+            return "Stand tall—roll your shoulders back and lift your chest."
+        case .headDown:
+            return "Lift your head and re-connect with the audience."
+        case .openPosture:
+            return "Good—open posture reads confident."
+        case .steeple:
+            return "Nice—steepling can signal confidence when used sparingly."
+        case .openPalms:
+            return "Great—open palms feel transparent and trustworthy."
+        case .referringToItem:
+            return "Good—referencing your visual helps guide attention."
+        case .pointing:
+            return "Pointing can feel harsh—try an open-hand gesture instead."
+        case .fist:
+            return "A tight fist can read tense—relax your hands."
+        case .neutral:
+            return nil
+        }
+    }
 }

@@ -8,6 +8,31 @@
 import CoreGraphics
 
 struct PoseFeatureEncoder {
+    static let featureNames: [String] = {
+        var columns: [String] = []
+        columns.reserveCapacity((bodyOrder.count + handOrder.count * 2) * 3)
+
+        for index in bodyOrder.indices {
+            columns.append("body_x\(index)")
+            columns.append("body_y\(index)")
+            columns.append("body_v\(index)")
+        }
+
+        for index in handOrder.indices {
+            columns.append("left_x\(index)")
+            columns.append("left_y\(index)")
+            columns.append("left_v\(index)")
+        }
+
+        for index in handOrder.indices {
+            columns.append("right_x\(index)")
+            columns.append("right_y\(index)")
+            columns.append("right_v\(index)")
+        }
+
+        return columns
+    }()
+
     static let bodyOrder: [BodyJoint] = [
         .nose,
         .neck,
@@ -48,27 +73,19 @@ struct PoseFeatureEncoder {
     }
 
     static func csvHeader() -> String {
-        var columns: [String] = ["label"]
+        (["label"] + featureNames).joined(separator: ",")
+    }
 
-        for index in bodyOrder.indices {
-            columns.append("body_x\(index)")
-            columns.append("body_y\(index)")
-            columns.append("body_v\(index)")
+    static func encodeDictionary(body: BodyPose?,
+                                 leftHand: HandPose?,
+                                 rightHand: HandPose?) -> [String: Double] {
+        let values = encode(body: body, leftHand: leftHand, rightHand: rightHand)
+        var dictionary: [String: Double] = [:]
+        dictionary.reserveCapacity(min(values.count, featureNames.count))
+        for (name, value) in zip(featureNames, values) {
+            dictionary[name] = Double(value)
         }
-
-        for index in handOrder.indices {
-            columns.append("left_x\(index)")
-            columns.append("left_y\(index)")
-            columns.append("left_v\(index)")
-        }
-
-        for index in handOrder.indices {
-            columns.append("right_x\(index)")
-            columns.append("right_y\(index)")
-            columns.append("right_v\(index)")
-        }
-
-        return columns.joined(separator: ",")
+        return dictionary
     }
 
     private static func appendBody(_ body: BodyPose?, to features: inout [Float]) {

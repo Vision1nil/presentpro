@@ -47,11 +47,21 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     private var startedUptime: TimeInterval?
     private var finalizeContinuation: CheckedContinuation<SpeechTranscriptionUpdate, Never>?
     private var isFinalizing = false
+    private var shouldResumeAfterInterruption = false
+    private var isRestartingForAudioChange = false
+    private var lastSessionConfigurationUptime: TimeInterval = 0
+    nonisolated(unsafe) private var routeChangeObserver: NSObjectProtocol?
+    nonisolated(unsafe) private var interruptionObserver: NSObjectProtocol?
 
     init(audioSession: AVAudioSession = .sharedInstance(), locale: Locale = .current) {
         self.audioSession = audioSession
         self.locale = locale
         super.init()
+        startObservingAudioSession()
+    }
+
+    deinit {
+        stopObservingAudioSession()
     }
 
     func reset() {
@@ -61,8 +71,14 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     }
 
     func start() throws {
+        try startInternal(resetTranscript: true)
+    }
+
+    private func startInternal(resetTranscript: Bool) throws {
         stop()
-        reset()
+        if resetTranscript {
+            reset()
+        }
 
         let recognizer = SFSpeechRecognizer(locale: locale)
         guard let recognizer else {
@@ -132,6 +148,14 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     }
 
     func stop() {
+        stopCapture(clearResumeFlag: true)
+    }
+
+    private func stopCapture(clearResumeFlag: Bool) {
+        if clearResumeFlag {
+            shouldResumeAfterInterruption = false
+        }
+
         completeFinalizationIfNeeded()
         if audioEngine.isRunning {
             audioEngine.stop()
@@ -172,25 +196,151 @@ final class SpeechTranscriptionService: NSObject, SpeechTranscribing {
     }
 
     private func configureAudioSession() throws {
+        let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP]
         try audioSession.setCategory(.playAndRecord,
                                      mode: .measurement,
-                                     options: [.defaultToSpeaker, .allowBluetooth])
+                                     options: options)
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+        lastSessionConfigurationUptime = ProcessInfo.processInfo.systemUptime
+        try? setPreferredBluetoothInput()
     }
 
     private func makeTapFormat(for inputNode: AVAudioInputNode) throws -> AVAudioFormat {
         let hardwareFormat = inputNode.outputFormat(forBus: 0)
-        if hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 {
-            return hardwareFormat
+        let sampleRate: Double
+        if hardwareFormat.sampleRate > 0 {
+            sampleRate = hardwareFormat.sampleRate
+        } else if audioSession.sampleRate > 0 {
+            sampleRate = audioSession.sampleRate
+        } else {
+            sampleRate = 44_100
         }
 
-        let sampleRate = audioSession.sampleRate > 0 ? audioSession.sampleRate : 44_100
-        let channels = max(1, AVAudioChannelCount(audioSession.inputNumberOfChannels))
-        if let fallback = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels) {
-            return fallback
+        if let mono = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1) {
+            return mono
         }
 
         throw ServiceError.invalidAudioFormat
+    }
+
+    private func startObservingAudioSession() {
+        guard routeChangeObserver == nil, interruptionObserver == nil else { return }
+
+        routeChangeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification,
+                                                                     object: audioSession,
+                                                                     queue: .main) { [weak self] notification in
+            guard let self else { return }
+            self.handleRouteChange(notification)
+        }
+
+        interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                                                      object: audioSession,
+                                                                      queue: .main) { [weak self] notification in
+            guard let self else { return }
+            self.handleInterruption(notification)
+        }
+    }
+
+    nonisolated private func stopObservingAudioSession() {
+        if let routeChangeObserver {
+            NotificationCenter.default.removeObserver(routeChangeObserver)
+            self.routeChangeObserver = nil
+        }
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+            self.interruptionObserver = nil
+        }
+    }
+
+    private func handleRouteChange(_ notification: Notification) {
+        guard !isFinalizing, finalizeContinuation == nil else { return }
+        guard request != nil || recognitionTask != nil || audioEngine.isRunning else { return }
+
+        let uptime = ProcessInfo.processInfo.systemUptime
+        if uptime - lastSessionConfigurationUptime < 0.8 {
+            return
+        }
+
+        let reasonRaw = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
+        let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw)
+
+        switch reason {
+        case .newDeviceAvailable,
+             .oldDeviceUnavailable,
+             .categoryChange,
+             .override,
+             .routeConfigurationChange,
+             .noSuitableRouteForCategory,
+             .wakeFromSleep,
+             .unknown,
+             nil:
+            restartAfterAudioChange()
+        @unknown default:
+            restartAfterAudioChange()
+        }
+    }
+
+    private func handleInterruption(_ notification: Notification) {
+        guard !isFinalizing, finalizeContinuation == nil else { return }
+
+        let info = notification.userInfo ?? [:]
+        let typeRaw = (info[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 0
+        guard let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
+
+        switch type {
+        case .began:
+            shouldResumeAfterInterruption = (request != nil || recognitionTask != nil || audioEngine.isRunning)
+            stopCapture(clearResumeFlag: false)
+        case .ended:
+            let optionsRaw = (info[AVAudioSessionInterruptionOptionKey] as? UInt) ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsRaw)
+            guard shouldResumeAfterInterruption, options.contains(.shouldResume) else {
+                shouldResumeAfterInterruption = false
+                return
+            }
+
+            shouldResumeAfterInterruption = false
+            restartAfterAudioChange()
+        @unknown default:
+            break
+        }
+    }
+
+    private func restartAfterAudioChange() {
+        guard !isRestartingForAudioChange else { return }
+        isRestartingForAudioChange = true
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.isRestartingForAudioChange = false }
+            guard !self.isFinalizing, self.finalizeContinuation == nil else { return }
+
+            do {
+                try self.startInternal(resetTranscript: false)
+            } catch {
+                self.latestUpdate = SpeechTranscriptionUpdate(fullText: self.latestUpdate.fullText,
+                                                             tokens: self.latestUpdate.tokens,
+                                                             isFinal: true,
+                                                             errorMessage: error.localizedDescription)
+                self.onUpdate?(self.latestUpdate)
+                self.stop()
+            }
+        }
+    }
+
+    private func setPreferredBluetoothInput() throws {
+        guard let inputs = audioSession.availableInputs, !inputs.isEmpty else { return }
+
+        if let bluetooth = inputs.first(where: { input in
+            input.portType == .bluetoothHFP || input.portType == .bluetoothLE
+        }) {
+            try audioSession.setPreferredInput(bluetooth)
+            return
+        }
+
+        if let builtIn = inputs.first(where: { $0.portType == .builtInMic }) {
+            try audioSession.setPreferredInput(builtIn)
+        }
     }
 
     private func waitForFinalization() async -> SpeechTranscriptionUpdate {

@@ -38,9 +38,12 @@ struct SelfPracticeSessionView: View {
 
             SessionTopBarView(subject: config.subject.title,
                               timeText: timeString(viewModel.remainingSeconds),
-                              isLive: viewModel.phase == .running)
+                              isLive: viewModel.phase == .running,
+                              isStopEnabled: viewModel.phase != .finalizing && viewModel.phase != .finished) {
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                viewModel.endSession()
+            }
                 .frame(maxHeight: .infinity, alignment: .top)
-                .allowsHitTesting(false)
 
             if case .countdown(let remaining) = viewModel.phase {
                 CountdownOverlayView(remaining: remaining)
@@ -61,28 +64,6 @@ struct SelfPracticeSessionView: View {
                     }
                     .padding(.horizontal, 18)
                 }
-
-                Button {
-                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                    viewModel.endSession()
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "stop.fill")
-                        Text("End session")
-                        Spacer()
-                        Text(config.subject.title)
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.82))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.black.opacity(0.18))
-                            .clipShape(Capsule())
-                    }
-                }
-                .buttonStyle(SessionStopButtonStyle())
-                .disabled(viewModel.phase == .finalizing || viewModel.phase == .finished)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 18)
             }
         }
         .onAppear {
@@ -151,6 +132,8 @@ private struct SessionTopBarView: View {
     let subject: String
     let timeText: String
     let isLive: Bool
+    let isStopEnabled: Bool
+    let onStop: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -185,17 +168,21 @@ private struct SessionTopBarView: View {
 
             Spacer(minLength: 12)
 
-            Image(systemName: "waveform")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(PresentProTheme.Colors.accent2)
-                .frame(width: 40, height: 40)
-                .background(Color.black.opacity(0.45))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.14), lineWidth: 1)
-                )
-                .accessibilityHidden(true)
+            Button(action: onStop) {
+                Image(systemName: "stop.circle.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(PresentProTheme.Colors.danger)
+                    .frame(width: 40, height: 40)
+                    .background(Color.black.opacity(0.45))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!isStopEnabled)
+            .accessibilityLabel("End session")
         }
         .padding(.horizontal, 18)
         .safeAreaPadding(.top, 8)

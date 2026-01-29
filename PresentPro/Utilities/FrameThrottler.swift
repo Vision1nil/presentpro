@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import QuartzCore
 
 struct FrameThrottler {
     var minimumInterval: Double
@@ -16,7 +17,7 @@ struct FrameThrottler {
         self.lastTimestampSeconds = nil
     }
 
-    mutating func shouldProcessFrame(now: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
+    mutating func shouldProcessFrame(now: Double = CACurrentMediaTime()) -> Bool {
         guard let last = lastTimestampSeconds else {
             lastTimestampSeconds = now
             return true
